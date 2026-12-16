@@ -4,8 +4,17 @@ Shared devenv configuration for the Jade repositories.
 
 ## Profiles
 
-- `profiles/repository` is the base every Jade repository imports. It enables JavaScript with bun, configures Claude Code (the devenv MCP server and the WorktreeCreate and WorktreeRemove hooks), runs shellcheck as a git hook, installs the humanizer skill and writes `.editorconfig`.
+- `profiles/repository` is the base every Jade repository imports. It enables JavaScript with bun, configures Pi (the devenv MCP server and the worktrees extension), runs shellcheck as a git hook, installs the humanizer skill and writes `.editorconfig`.
 - `profiles/rust` adds to `profiles/repository` a stable Rust toolchain with a nightly rustfmt, clippy as a git hook, the rust-best-practices skill and `.rustfmt.toml`.
+
+## Modules
+
+- `modules/pi` configures the Pi coding agent for a project. `pi.mcpServers` writes `.pi/mcp.json`, and `pi.extensions` links extensions into `.pi/extensions/`.
+- `modules/worktrees` builds the worktrees extension from `assets/worktrees` and adds it to `pi.extensions`.
+
+The profiles import both modules. The Jade workspace imports them directly, because it is not a repository and has no profile.
+
+Pi loads `.pi/` only in a trusted project. Run `/trust` once in Pi from the Jade workspace: the decision also covers the repositories and worktrees inside it.
 
 ## Using a profile
 
@@ -22,16 +31,35 @@ imports:
 
 This needs devenv 2.4.1 or later. The repository's `devenv.lock` pins the commit of this repository; run `devenv update jade` to move to a newer one.
 
-The files a profile writes (`.editorconfig`, `.rustfmt.toml`, `.cargo/config.toml`, `.mcp.json`, `.pre-commit-config.yaml`, `.claude/settings.json` and `.claude/skills/`) are symlinks into the Nix store, so add them to the repository's `.gitignore`.
+The files a profile writes (`.editorconfig`, `.rustfmt.toml`, `.cargo/config.toml`, `.pre-commit-config.yaml`, `.pi/mcp.json`, `.pi/extensions/` and `.agents/skills/`) are symlinks into the Nix store or are installed by tasks, so add them to the repository's `.gitignore`.
 
 ## Git hooks
 
 The profiles install their git hooks (shellcheck, and clippy for Rust) into `.devenv/hooks` and point the repository's `core.hooksPath` there. prek refuses to install while `core.hooksPath` comes from outside the repository scope, such as a global Git configuration. The path is relative, so each worktree runs the hooks installed in its own `.devenv`.
 
-## Worktree hooks
+## Worktrees extension
 
-`scripts/worktree-create.sh` creates a worktree with `git twig` at `Worktrees/<repository>/<name>` in the Jade workspace. It then runs `devenv allow` and enters the shell once, so the worktree gets its generated files and skills.
+The extension gives the agent the `worktree_create` and `worktree_remove` tools, and gives you the `/worktree` command.
 
-`scripts/worktree-remove.sh` removes a worktree only when nothing would be lost. It refuses when the worktree has uncommitted or untracked files, ignored files other than devenv caches and generated files, or commits missing from its upstream (from `main` when there is no upstream). It runs `devenv revoke` first and keeps the branch.
+`worktree_create`, or `/worktree create <name> [repository]`, creates a worktree with `git twig` at `Worktrees/<repository>/<name>` in the Jade workspace, on a new branch from the repository's HEAD. It then runs `devenv allow` and enters the shell once, so the worktree gets its generated files and skills.
 
-Both scripts expect the repository to sit directly inside the Jade workspace, which has a `devenv.nix` at its root.
+`worktree_remove`, or `/worktree remove <path>`, removes a worktree only when nothing would be lost. It refuses when the worktree has uncommitted or untracked files, ignored files other than devenv caches and generated files, or commits missing from its upstream (from `main` when there is no upstream). It runs `devenv revoke` first and keeps the branch. The tool asks you to confirm when Pi runs interactively.
+
+Both expect the repository to sit directly inside the Jade workspace, which has a `devenv.nix` at its root.
+
+## Developing the extensions
+
+Each extension is a TypeScript folder in `assets/` with its own `package.json`, `bun.lock` and `tsconfig.json`. The code is in `src/` and the tests in `test/`. Expected failures are better-result `TaggedError` values. In `assets/worktrees/src`:
+
+- `index.ts` is the entry point that `pi.extensions` in `package.json` names.
+- `worktree/` creates and removes worktrees, and `worktree/error.ts` defines their errors.
+- `pi/` registers the tools and the `/worktree` command and turns errors into messages.
+- `utilities/process/` runs commands and reports commands that cannot start.
+
+Pi installs dependencies only for packages it fetches from npm or git. A local folder, such as the Nix store path that `.pi/extensions/` links to, loads as it is. `modules/worktrees` therefore copies the extension's TypeScript into the store and builds its `node_modules` from the tarballs that `bun.lock` pins, so the repositories need no `bun install`. Those runtime dependencies must not have dependencies of their own.
+
+Check and test them with:
+
+```sh
+devenv tasks run nix:worktrees-check nix:worktrees-test
+```

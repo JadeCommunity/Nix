@@ -1,5 +1,12 @@
 {
   "skills": {
+    "adopt-better-result": {
+      "commit": "4a654fa6dacb8bf75a6283772bba0c81afcfa64a",
+      "computedHash": "9b4769485e42d62bc991f672570521b7d8103aad049af705b78f8eb3c8d7ebd4",
+      "skillPath": "skills/adopt-better-result/SKILL.md",
+      "source": "dmmulroy/better-result",
+      "sourceType": "github"
+    },
     "humanizer": {
       "commit": "a7d8ee075f06e624024beac0d4485b179a5e16ab",
       "computedHash": "5b1f74c933f91161808a82179bbd2b93b2d352c7275ca04e74bd4d691651a6ab",

@@ -1,6 +1,6 @@
 # Nix
 
-Shared devenv profiles and worktree hook scripts for the Jade repositories. It is one of the repositories of the Jade workspace. The workspace rules are in `../CLAUDE.md`.
+Shared devenv profiles, devenv modules and Pi extensions for the Jade repositories. It is one of the repositories of the Jade workspace. The workspace rules are in `../AGENTS.md`.
 
 ## Language
 
@@ -8,7 +8,7 @@ Shared devenv profiles and worktree hook scripts for the Jade repositories. It i
 
 ## Markdown
 
-- Load the humanizer skill (`.claude/skills/humanizer`, from https://github.com/blader/humanizer) before writing or editing Markdown: documentation, decisions, pull request descriptions and comments in files.
+- Load the humanizer skill (`.agents/skills/humanizer`, from https://github.com/blader/humanizer) before writing or editing Markdown: documentation, decisions, pull request descriptions and comments in files.
 
 ## Naming
 
@@ -33,18 +33,26 @@ Shared devenv profiles and worktree hook scripts for the Jade repositories. It i
 - A change here reaches a repository only after `devenv update jade` runs there. Before pushing a profile change, test it from a repository by pointing its `jade` input at `path:../Nix` for that test only; do not commit that input.
 - Profiles must work in every repository that imports them. Keep repository-specific configuration in that repository's `devenv.nix`.
 
+## TypeScript
+
+- The Pi extensions live in `assets/` and are written in TypeScript. `modules/` links them into the repositories.
+- Return expected failures as `Result` values with `TaggedError` types from better-result, and keep `throw` for defects. Load the adopt-better-result skill (`.agents/skills/adopt-better-result`, from https://github.com/dmmulroy/better-result) before changing error handling.
+- Each extension is a self-contained folder with its own `package.json`, `bun.lock` and `tsconfig.json`. Code goes in `src/`, grouped in folders by concern, with an `index.ts` that re-exports each folder's public items: `src/worktree/` holds the domain logic and its `error.ts`, `src/pi/` the tools and commands, `src/utilities/` shared helpers such as `utilities/process/`. Tests mirror that layout in `test/`.
+- Check and test the worktrees extension with `devenv tasks run nix:worktrees-check nix:worktrees-test`.
+- Pi installs dependencies only for npm and git packages, and the extensions reach the repositories as local folders in the Nix store. `modules/worktrees` therefore builds `node_modules` from the tarballs that the extension's `bun.lock` pins, and those runtime dependencies must have no dependencies of their own.
+
 ## Tooling
 
 - Run project tools through devenv: `devenv shell -- <command>`, or `devenv tasks run <task>` for reusable commands.
 - Reusable commands are devenv tasks (decision D-0008 in the Jade planning database). Do not add another task runner or package manager.
-- Generated files (`.editorconfig`, `.rustfmt.toml`, `.mcp.json`, `.claude/settings.json`, `.claude/skills/`) come from `profiles/repository`, which `devenv.yaml` imports. Change the profile, not the generated files. They are ignored by git.
+- Generated files (`.editorconfig`, `.rustfmt.toml`, `.pi/mcp.json`, `.pi/extensions/`, `.agents/skills/`) come from `profiles/repository`, which `devenv.yaml` imports. Change the profile, not the generated files. They are ignored by git.
 - Skills are installed by devenv tasks with `bunx skills add`. Their versions are pinned in `skills-lock.json`, which is committed.
 
 ## Worktrees
 
 - Each task runs in its own agent session and its own worktree.
-- Create worktrees with `git twig new -b <name> <path> HEAD`, never `git worktree add`. The WorktreeCreate and WorktreeRemove hooks do this for you.
-- Do not remove a worktree by hand. The WorktreeRemove hook removes it only when nothing would be lost.
+- Create worktrees with the `worktree_create` tool or `/worktree create <name>`, never with `git worktree add`. It runs `git twig new -b <name> <path> HEAD` and prepares the worktree's devenv shell.
+- Remove worktrees with the `worktree_remove` tool or `/worktree remove <path>`, never by hand. It removes a worktree only when nothing would be lost.
 - git twig copies only committed files. Commit `devenv.nix` and `devenv.lock` before creating worktrees that depend on them.
 
 ## Validation

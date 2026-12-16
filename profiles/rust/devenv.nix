@@ -1,11 +1,18 @@
-{ ... }: {
-  imports = [ ../repository/devenv.nix ];
+{ pkgs, inputs, ... }:
+let
+  rustBin = inputs.rust-overlay.lib.mkRustBin { } pkgs;
+in
+{
+  # A stable toolchain with a nightly rustfmt, which .rustfmt.toml needs for imports_granularity.
+  languages.rust.enable = true;
+  languages.rust.channel = "stable";
+  languages.rust.toolchain.rustfmt = rustBin.selectLatestNightlyWith (toolchain: toolchain.rustfmt);
 
-  tasks."skills:rust-best-practices" = {
-    exec = "bunx skills add https://github.com/apollographql/rust-best-practices -a claude-code";
-    status = "test -d .claude/skills/rust-code-review";
-    before = [ "devenv:enterShell" ];
-  };
+  git-hooks.hooks.clippy.enable = true;
+
+  tasks."skills:rust-best-practices".exec = "bunx skills add https://github.com/apollographql/skills --skill rust-best-practices -a claude-code";
+  tasks."skills:rust-best-practices".status = "test -d .claude/skills/rust-best-practices";
+  tasks."skills:rust-best-practices".before = [ "devenv:enterShell" ];
 
   files.".rustfmt.toml".text = ''
     chain_width = 80

@@ -28,7 +28,8 @@ Shared devenv profiles and worktree hook scripts for the Jade repositories. It i
 
 ## Nix
 
-- Prefer attribute paths (`a.b.c = value;`) to nested blocks.
+- Prefer attribute paths (`a.b.c = value;`) to nested blocks, and `with pkgs; [ jq git ]` to `[ pkgs.jq pkgs.git ]` in package lists.
+- Use a devenv module when one exists (`languages.javascript.bun.enable`, `languages.rust.enable`) instead of adding the package by hand.
 - A change here reaches a repository only after `devenv update jade` runs there. Before pushing a profile change, test it from a repository by pointing its `jade` input at `path:../Nix` for that test only; do not commit that input.
 - Profiles must work in every repository that imports them. Keep repository-specific configuration in that repository's `devenv.nix`.
 

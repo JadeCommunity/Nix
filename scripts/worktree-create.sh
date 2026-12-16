@@ -1,3 +1,4 @@
+# shellcheck shell=bash
 # WorktreeCreate hook: creates a git twig worktree at <Jade>/Worktrees/<repository>/<name>.
 # Claude Code reads the last stdout line as the worktree path, so every other output goes to stderr.
 

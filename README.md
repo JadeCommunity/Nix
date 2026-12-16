@@ -22,7 +22,7 @@ imports:
 
 This needs devenv 2.4.1 or later. The repository's `devenv.lock` pins the commit of this repository; run `devenv update jade` to move to a newer one.
 
-The files a profile writes (`.editorconfig`, `.rustfmt.toml`, `.mcp.json`, `.pre-commit-config.yaml`, `.claude/settings.json` and `.claude/skills/`) are symlinks into the Nix store, so add them to the repository's `.gitignore`.
+The files a profile writes (`.editorconfig`, `.rustfmt.toml`, `.cargo/config.toml`, `.mcp.json`, `.pre-commit-config.yaml`, `.claude/settings.json` and `.claude/skills/`) are symlinks into the Nix store, so add them to the repository's `.gitignore`.
 
 ## Git hooks
 

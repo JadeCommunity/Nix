@@ -1,4 +1,4 @@
-{ pkgs, inputs, ... }:
+{ config, pkgs, inputs, ... }:
 let
   rustBin = inputs.rust-overlay.lib.mkRustBin { } pkgs;
 in
@@ -8,7 +8,15 @@ in
   languages.rust.channel = "stable";
   languages.rust.toolchain.rustfmt = rustBin.selectLatestNightlyWith (toolchain: toolchain.rustfmt);
 
+  # The hooks use the same toolchain as the shell, so they format and lint like `cargo fmt` and `cargo clippy`.
+  git-hooks.hooks.rustfmt.enable = true;
+  git-hooks.hooks.rustfmt.packageOverrides.cargo = config.languages.rust.toolchain.cargo;
+  git-hooks.hooks.rustfmt.packageOverrides.rustfmt = config.languages.rust.toolchain.rustfmt;
   git-hooks.hooks.clippy.enable = true;
+  # Clippy needs the combined toolchain: its driver finds the standard library through its own sysroot.
+  git-hooks.hooks.clippy.packageOverrides.cargo = config.languages.rust.toolchainPackage;
+  git-hooks.hooks.clippy.packageOverrides.clippy = config.languages.rust.toolchainPackage;
+  git-hooks.hooks.clippy.settings.denyWarnings = true;
 
   tasks."skills:rust-best-practices".exec = "bunx skills add https://github.com/apollographql/skills --skill rust-best-practices -a claude-code";
   tasks."skills:rust-best-practices".status = "test -d .claude/skills/rust-best-practices";

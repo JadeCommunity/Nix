@@ -31,6 +31,15 @@ in
         Pi loads them only after the project is trusted.
       '';
     };
+
+    skills = lib.mkOption {
+      type = lib.types.attrsOf lib.types.path;
+      default = { };
+      description = ''
+        Skills linked to `.agents/skills/<name>`. A value is a directory with a `SKILL.md`.
+        Pi reads `.agents/skills/` from the working directory and from its parents, up to the repository root.
+      '';
+    };
   };
 
   config = lib.mkIf configuration.enable {
@@ -42,6 +51,10 @@ in
       (lib.mapAttrs'
         (name: source: lib.nameValuePair ".pi/extensions/${name}" { inherit source; })
         configuration.extensions)
+
+      (lib.mapAttrs'
+        (name: source: lib.nameValuePair ".agents/skills/${name}" { inherit source; })
+        configuration.skills)
     ];
   };
 }

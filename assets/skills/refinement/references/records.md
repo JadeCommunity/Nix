@@ -1,0 +1,145 @@
+# Records
+
+Every record is one Markdown file named after its identifier, with front matter for its properties and links, and its text in `body`. Write the text in English, in plain prose: no dashes as punctuation, no bold, no words that sell. Name other records by identifier, as in "D-0041".
+
+| Type | Prefix | Status values | Links |
+|---|---|---|---|
+| Milestone | M | planned, active, done, cancelled | |
+| Epic | E | planned, active, done, cancelled | PART_OF a milestone |
+| Task | T | todo, doing, done, cancelled | PART_OF an epic, DEPENDS_ON tasks |
+| Refinement | R | open, resolved, dropped | REFINES a task, an epic or a milestone |
+| Decision | D | proposed, accepted, rejected, superseded | RESOLVES refinements, SUPERSEDES decisions |
+
+## Refinement
+
+```markdown
+Question: one question that a person can answer.
+
+Why it matters: which decisions it touches and what goes wrong if nobody answers.
+
+Related: D-0028, D-0029, T-0010.
+
+Open points:
+- A point the answer has to cover.
+- What another tool does, with the URL.
+```
+
+A resolved refinement ends with `Outcome: resolved by D-0040 on 2026-12-17.` The apply script appends it.
+
+## Decision
+
+```markdown
+Resolves R-0016. Revises D-0028 and D-0029, which passed ACP session updates to clients without translation.
+
+## Section named after the subject
+
+- What was decided, one statement for each bullet.
+- A fact the decision rests on, with its URL and the date it was read.
+
+## Consequences
+
+- Which tasks change, and what the decision costs.
+
+## Open
+
+- What is still undecided, and which milestone decides it.
+
+## Diagram
+
+A Mermaid diagram, when the decision describes a flow between components.
+
+## Status
+
+Accepted on 2026-12-17. Nothing is built yet.
+```
+
+Leave out the sections that would be empty. Record what was considered and left out when the person weighed it. A decision that resolves no refinement starts with "Revises D-0028." or with one sentence that says what it sets.
+
+## Task
+
+A task is read by an agent that starts with no memory of the refinement. Give it everything it needs.
+
+````markdown
+## Goal
+
+One sentence that says what is true when the task is done.
+
+## Context
+
+The decisions that rule the task, by identifier, and what already exists.
+
+## Scope
+
+In:
+
+- What the task builds.
+
+Out:
+
+- What it leaves alone, with the task or milestone that owns it.
+
+## Scenarios
+
+### Name of the scenario
+
+- Given a starting state
+- When something happens
+- Then a result that a test can check
+- And a second result
+
+## Checklist
+
+- For setup work, where scenarios would be forced: a statement that is true or false.
+
+## Diagram
+
+```mermaid
+sequenceDiagram
+    participant C as Client
+    participant H as Host
+    C->>H: request
+    H-->>C: update
+```
+
+## Verification
+
+```
+devenv tasks run desktop:test
+```
+````
+
+- Behaviour gets scenarios, and each scenario becomes a test. Cover the failure paths: the second answer, the restart in the middle, the missing program.
+- Setup work gets a checklist. A task can have both.
+- Add a diagram when the task crosses more than one component. Use a sequence diagram for messages, a state diagram for a lifecycle and a flowchart for branching. Keep labels free of semicolons.
+- Dependencies are DEPENDS_ON links. Do not repeat them in the text. Two tasks must never depend on each other: move the shared part to the one that comes first.
+- A task is a unit that one agent finishes in one session and one worktree. Split a task that needs two.
+
+## Change files
+
+`scripts/apply.sh` reads these files from a folder. Each one is optional and holds a JSON list.
+
+`refinements.json`
+
+```json
+[{"identifier": "R-0040", "summary": "One line", "body": "Question: ...", "refines": ["M-0002", "T-0008"]}]
+```
+
+`decisions.json`
+
+```json
+[{"identifier": "D-0068", "summary": "One line", "body": "Resolves R-0040. ...", "resolves": ["R-0040"]}]
+```
+
+`tasks.json`
+
+```json
+[{"identifier": "T-0031", "summary": "One line", "body": "## Goal ...", "epic": "E-0004", "depends_on": ["T-0010"]}]
+```
+
+`edits.json` replaces one exact piece of a record's text. The script stops before writing when a piece is not found.
+
+```json
+[{"identifier": "T-0010", "old": "exact text in the record", "new": "its replacement"}]
+```
+
+To rewrite a whole body, close an open point or remove a link, use `relate query` directly, on a copy first.

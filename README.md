@@ -9,8 +9,9 @@ Shared devenv configuration for the Jade repositories.
 
 ## Modules
 
-- `modules/pi` configures the Pi coding agent for a project. `pi.mcpServers` writes `.pi/mcp.json`, and `pi.extensions` links extensions into `.pi/extensions/`.
+- `modules/pi` configures the Pi coding agent for a project. `pi.mcpServers` writes `.pi/mcp.json`, `pi.extensions` links extensions into `.pi/extensions/`, and `pi.skills` links skills into `.agents/skills/`.
 - `modules/worktrees` builds the worktrees extension from `assets/worktrees` and adds it to `pi.extensions`.
+- `modules/refinement` adds the refinement skill from `assets/skills/refinement` to `pi.skills`. Only the Jade workspace imports it.
 
 The profiles import both modules. The Jade workspace imports them directly, because it is not a repository and has no profile.
 
@@ -46,6 +47,12 @@ The extension gives the agent the `worktree_create` and `worktree_remove` tools,
 `worktree_remove`, or `/worktree remove <path>`, removes a worktree only when nothing would be lost. It refuses when the worktree has uncommitted or untracked files, ignored files other than devenv caches and generated files, or commits missing from its upstream (from `main` when there is no upstream). It runs `devenv revoke` first and keeps the branch. The tool asks you to confirm when Pi runs interactively.
 
 Both expect the repository to sit directly inside the Jade workspace, which has a `devenv.nix` at its root.
+
+## Refinement skill
+
+The skill in `assets/skills/refinement` describes how the planning database of the Jade workspace is refined: reading every record, finding gaps, registering them as refinements, resolving them with the owner in rounds of questions, and recording the decisions and tasks that follow. `references/records.md` has the shape of each record and the task template. `scripts/apply.sh` writes a change to a copy of the database before the real one, and `scripts/check.sh` checks the database afterwards.
+
+In Pi, run `/skill:refinement` from the Jade workspace, or ask for a refinement.
 
 ## Developing the extensions
 

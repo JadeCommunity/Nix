@@ -12,6 +12,7 @@ Shared devenv configuration for the Jade repositories.
 - `modules/pi` configures the Pi coding agent for a project. `pi.mcpServers` writes `.pi/mcp.json`, `pi.extensions` links extensions into `.pi/extensions/`, and `pi.skills` links skills into `.agents/skills/`.
 - `modules/worktrees` builds the worktrees extension from `assets/worktrees` and adds it to `pi.extensions`.
 - `modules/refinement` adds the refinement skill from `assets/skills/refinement` to `pi.skills`. Only the Jade workspace imports it.
+- `modules/task` adds the task skill from `assets/skills/task` to `pi.skills`. Only the Jade workspace imports it, and passes it to subagents.
 
 The profiles import both modules. The Jade workspace imports them directly, because it is not a repository and has no profile.
 
@@ -53,6 +54,12 @@ Both expect the repository to sit directly inside the Jade workspace, which has 
 The skill in `assets/skills/refinement` describes how the planning database of the Jade workspace is refined: reading every record, finding gaps, registering them as refinements, resolving them with the owner in rounds of questions, and recording the decisions and tasks that follow. `references/records.md` has the shape of each record and the task template. `scripts/apply.sh` writes a change to a copy of the database before the real one, and `scripts/check.sh` checks the database afterwards.
 
 In Pi, run `/skill:refinement` from the Jade workspace, or ask for a refinement.
+
+## Task skill
+
+The skill in `assets/skills/task` holds the rules for a subagent that carries out one task of the planning database in its own worktree: what to read, where it may work, how it commits and opens its pull request, where its questions go and how it reports. `references/supervising.md` is the supervisor's side: claiming a task, writing its Notes, launching, reviewing and cleaning up.
+
+The supervisor starts a subagent with `pi --skill <workspace>/.agents/skills/task` and a prompt that names the task.
 
 ## Developing the extensions
 

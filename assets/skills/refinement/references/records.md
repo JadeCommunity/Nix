@@ -108,6 +108,10 @@ sequenceDiagram
 ```
 devenv tasks run desktop:test
 ```
+
+## Notes
+
+- What the supervisor knows when the task starts and the rest of the record does not say.
 ````
 
 - Behaviour gets scenarios, and each scenario becomes a test. Cover the failure paths: the second answer, the restart in the middle, the missing program.
@@ -115,6 +119,7 @@ devenv tasks run desktop:test
 - Add a diagram when the task crosses more than one component. Use a sequence diagram for messages, a state diagram for a lifecycle and a flowchart for branching. Keep labels free of semicolons.
 - Dependencies are DEPENDS_ON links. Do not repeat them in the text. Two tasks must never depend on each other: move the shared part to the one that comes first.
 - A task is a unit that one agent finishes in one session and one worktree. Split a task that needs two.
+- Notes is written by the supervisor when the task starts: which files another running task owns, where to look, what waits for a later task. The task skill tells the subagent to read it.
 
 ## Task ownership and the handoff note
 

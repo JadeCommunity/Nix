@@ -2,6 +2,11 @@
 let
   rustBin = inputs.rust-overlay.lib.mkRustBin { } pkgs;
   cargoGarbageCollector = pkgs.callPackage ./cargo-gc.nix { };
+  # prek runs the entry without a shell, so the script sets PATH itself.
+  clippyThroughCargoGarbageCollector = pkgs.writeShellScript "clippy-through-cargo-gc" ''
+    export PATH="${cargoGarbageCollector}/bin:$PATH"
+    exec cargo gc clippy -- -D warnings
+  '';
 in
 {
   # A stable toolchain with a nightly rustfmt, which .rustfmt.toml needs for imports_granularity.
@@ -20,7 +25,7 @@ in
   git-hooks.hooks.clippy.packageOverrides.clippy = config.languages.rust.toolchainPackage;
   git-hooks.hooks.clippy.settings.denyWarnings = true;
   # Clippy runs through cargo gc, so the build directory stays bounded (see .cargo/config.toml).
-  git-hooks.hooks.clippy.entry = "${pkgs.coreutils}/bin/env PATH=${cargoGarbageCollector}/bin:$PATH cargo gc clippy -- -D warnings";
+  git-hooks.hooks.clippy.entry = "${clippyThroughCargoGarbageCollector}";
 
   tasks."skills:rust-best-practices".exec = "bunx skills add https://github.com/apollographql/skills --skill rust-best-practices -a pi";
   tasks."skills:rust-best-practices".status = "test -d .agents/skills/rust-best-practices";

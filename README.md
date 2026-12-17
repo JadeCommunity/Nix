@@ -5,7 +5,7 @@ Shared devenv configuration for the Jade repositories.
 ## Profiles
 
 - `profiles/repository` is the base every Jade repository imports. It enables JavaScript with bun, configures Pi (the devenv MCP server and the worktrees extension), runs shellcheck as a git hook, installs the humanizer skill and writes `.editorconfig`.
-- `profiles/rust` adds to `profiles/repository` a stable Rust toolchain with a nightly rustfmt, clippy as a git hook, the rust-best-practices skill and `.rustfmt.toml`.
+- `profiles/rust` adds to `profiles/repository` a stable Rust toolchain with a nightly rustfmt, clippy as a git hook, `cargo gc` built from source (`profiles/rust/cargo-gc.nix`, pinned to v0.2) so no Homebrew formula is needed, the rust-best-practices skill and `.rustfmt.toml`.
 
 ## Modules
 

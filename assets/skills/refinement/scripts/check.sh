@@ -18,13 +18,13 @@ query() {
 }
 
 folders=()
-for label in Milestone Epic Task Refinement Decision; do
+for label in Milestone Epic Task Refinement Decision Asset; do
 	if [ -d "$database/$label" ]; then
 		folders+=("$database/$label")
 	fi
 done
 
-grep --recursive --no-filename --only-matching --extended-regexp --include='*.md' '\b[METRD]-[0-9]{4}\b' "${folders[@]}" | sort --unique >"$work/mentioned"
+grep --recursive --no-filename --only-matching --extended-regexp --include='*.md' '\b[METRDA]-[0-9]{4}\b' "${folders[@]}" | sort --unique >"$work/mentioned"
 query 'MATCH (n) RETURN n.identifier AS identifier' csv | tr -d '"' | sort --unique >"$work/existing"
 dangling="$(comm -23 "$work/mentioned" "$work/existing" | tr '\n' ' ')"
 if [ -n "$dangling" ]; then

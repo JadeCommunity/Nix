@@ -9,6 +9,7 @@ Every record is one Markdown file named after its identifier, with front matter 
 | Task | T | todo, doing, done, cancelled | PART_OF an epic, DEPENDS_ON tasks |
 | Refinement | R | open, resolved, dropped | REFINES a task, an epic or a milestone |
 | Decision | D | proposed, accepted, rejected, superseded | RESOLVES refinements, SUPERSEDES decisions |
+| Asset | A | current, replaced | ILLUSTRATES any record |
 
 ## Refinement
 
@@ -113,6 +114,18 @@ devenv tasks run desktop:test
 - Add a diagram when the task crosses more than one component. Use a sequence diagram for messages, a state diagram for a lifecycle and a flowchart for branching. Keep labels free of semicolons.
 - Dependencies are DEPENDS_ON links. Do not repeat them in the text. Two tasks must never depend on each other: move the shared part to the one that comes first.
 - A task is a unit that one agent finishes in one session and one worktree. Split a task that needs two.
+
+## Asset
+
+An asset is a file kept with the planning, such as a mockup or a reference image. The file sits next to its record, as `Asset/A-0001.jpg` beside `Asset/A-0001.md`, and Relate ignores it.
+
+- `kind` is `mockup` for a design the project made, `reference` for something the project did not make, `diagram` or `document`.
+- `path` is the path of the file from the root of the repository.
+- `origin` says where a reference came from. Without it, nobody can tell the project's own design from someone else's.
+- The body says in words what the file shows: the screen, its parts and the text on it. An agent that cannot see the image works from this text, so write what a task would need.
+- ILLUSTRATES links the asset to the tasks and decisions it shows. A task that follows an asset names it in its Context.
+
+Create an asset with `relate query`, on a copy first. The apply script does not create assets.
 
 ## Change files
 

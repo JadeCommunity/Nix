@@ -103,7 +103,7 @@ Commit and push only when asked. One record gives the commit its scope, as in `d
 - Pass long text with `--fetch-params name=file.json`. The shell mangles it otherwise.
 - Put the statements of one change in one `relate query` call, separated by `;`. `log.md` keeps only the last call.
 - A clone has no `.relate/` folder. Open it once with `--snapshot-format markdown`.
-- Create the first record of a new label without `body`, and set `body` in a later statement.
+- Add a new label to `ontology.yaml` before its first record. Create that first record without `body`, and set `body` in a later `relate query` call. In the same call Relate names the file after the body text.
 - Identifiers are a prefix and a four-digit number. Take the next number after the highest in use.
 
 ## Scripts

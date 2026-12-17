@@ -94,7 +94,7 @@ Run `scripts/check.sh ./Database`. It lists identifiers that point at no record,
 
 Then tell the person what was decided, what is still open, and what you decided without asking. The last list matters most: anything you settled on your own has to be easy to revert.
 
-Commit and push the `Database` repository after each round that passes the check, without asking (D-0070). The same holds for tooling in the `Nix` repository. Every other repository waits for the person, and so does a forced push. One record gives the commit its scope, as in `docs(D-0041): ...`. A commit that covers several records has no scope. Say in the message only what that commit contains.
+Commit and push the `Database` repository after each round that passes the check, without asking (D-0070). The same holds for tooling in the `Nix` repository. Every other repository waits for the person. `git push --force-with-lease` needs no question, and a plain `--force` always needs the person. One record gives the commit its scope, as in `docs(D-0041): ...`. A commit that covers several records has no scope. Say in the message only what that commit contains.
 
 ## Relate in this database
 

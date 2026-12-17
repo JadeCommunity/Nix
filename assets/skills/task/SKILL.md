@@ -27,6 +27,7 @@ You carry out one task of the Jade project. Your working directory is a git work
 - Run the commands under Verification and the repository's checks. They pass with no warnings. When a command cannot run, say which one and why. Do not change configuration to get around it.
 - Follow the AGENTS.md files: devenv for every command, full words in names, no `unsafe`, the humanizer skill for Markdown, the pull request description included.
 - Edit a large file with targeted edits. Never rewrite it whole.
+- A reusable command is a devenv task, and its script is written inside `devenv.nix`, not in a separate file (D-0008). When bash makes it hard to read, write it in another language with the task's `package`. A task takes its arguments with `--input name=value`, which arrive as JSON in `$DEVENV_TASK_INPUT`.
 - Give every test that waits on another process a timeout, and run test commands with a time limit. A test that hangs stops your whole session, because nothing interrupts it.
 
 ## Commits and the pull request
@@ -35,6 +36,7 @@ You carry out one task of the Jade project. Your working directory is a git work
 - Write commits as Conventional Commits with the task in the scope and a capital letter at the start of the summary: `feat(T-0001): Create the Cargo workspace`.
 - Before the pull request, run `git fetch origin`, rebase on `origin/main` and run the checks again.
 - Open the pull request against `main` with `gh pr create --body-file <file>`. The body says, for each scenario or checklist item, what was done and how it was checked. Then it says what you could not verify and every choice you made.
+- After a rebase of a branch you already pushed, push with `git push --force-with-lease`, without asking. Never use a plain `--force`.
 - Never merge the pull request.
 
 ## Questions

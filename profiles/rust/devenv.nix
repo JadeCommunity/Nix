@@ -32,7 +32,14 @@ in
   tasks."skills:rust-best-practices".before = [ "devenv:enterShell" ];
 
   # cargo gc keeps four generations of artefacts and trims the oldest ones past 20G per profile directory.
+  # sccache keeps compiled crates in one cache for the user, so worktrees reuse the dependencies that another
+  # worktree already built instead of each compiling them again. Crates under cargo's home have the same path in
+  # every worktree, which is what lets them hit the cache. The workspace's own crates build incrementally, which
+  # sccache does not cache.
   files.".cargo/config.toml".text = ''
+    [build]
+    rustc-wrapper = "${pkgs.sccache}/bin/sccache"
+
     [gc]
     keep = 4
     max-size = "20G"

@@ -14,4 +14,5 @@ export {
 	WorktreeRemovalFailed,
 	WorktreeStatusFailed,
 } from "./error.ts";
+export { hasMergedPullRequest } from "./merged.ts";
 export { removeWorktree, unexpectedEntries } from "./remove.ts";

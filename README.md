@@ -44,7 +44,7 @@ The extension gives the agent the `worktree_create` and `worktree_remove` tools,
 
 `worktree_create`, or `/worktree create <name> [repository]`, creates a worktree with `git twig` at `Worktrees/<repository>/<name>` in the Jade workspace, on a new branch from the repository's HEAD. It then runs `devenv allow` and enters the shell once, so the worktree gets its generated files and skills.
 
-`worktree_remove`, or `/worktree remove <path>`, removes a worktree only when nothing would be lost. It refuses when the worktree has uncommitted or untracked files, ignored files other than devenv caches and generated files, or commits missing from its upstream (from `main` when there is no upstream). It runs `devenv revoke` first and keeps the branch. The tool asks you to confirm when Pi runs interactively.
+`worktree_remove`, or `/worktree remove <path>`, removes a worktree only when nothing would be lost. It refuses when the worktree has uncommitted or untracked files, ignored files other than devenv caches, generated files and Cargo's `target/`, or commits missing from its upstream (from `main` when there is no upstream). It runs `devenv revoke` first and keeps the branch. The tool asks you to confirm when Pi runs interactively, unless the pull request of the worktree's branch is merged: a finished task's worktree goes without asking.
 
 Both expect the repository to sit directly inside the Jade workspace, which has a `devenv.nix` at its root.
 

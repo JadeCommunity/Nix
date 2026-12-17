@@ -19,8 +19,9 @@ export type RemovalOutcome = "removed" | "removedWithoutRevoke" | "alreadyAbsent
 
 const baseBranch = "main";
 
-// Ignored entries that devenv, its tasks or the skills installer generate. git status names a directory
-// instead of its files when everything inside it is ignored, so both forms are listed.
+// Ignored entries that devenv, its tasks or the skills installer generate, and Cargo's build directory, which
+// a build makes again. git status names a directory instead of its files when everything inside it is ignored,
+// so both forms are listed.
 const generatedEntries = new Set([
 	".devenv/",
 	".devenv.flake.nix",
@@ -35,6 +36,7 @@ const generatedEntries = new Set([
 	".pi/extensions/",
 	".agents/",
 	".agents/skills/",
+	"target/",
 ]);
 
 /** Returns the `git status --porcelain --ignored=matching` lines that removing the worktree would lose. */
@@ -76,7 +78,7 @@ function countUnpushedCommits(
 
 /**
  * Removes a git twig worktree only when nothing would be lost: no uncommitted or untracked files, no ignored files
- * other than devenv caches and generated files, and no commits missing from its upstream (from `main` when it has
+ * other than devenv caches, generated files and Cargo's build directory, and no commits missing from its upstream (from `main` when it has
  * no upstream). It revokes the worktree's devenv permission first and keeps the branch.
  */
 export function removeWorktree(

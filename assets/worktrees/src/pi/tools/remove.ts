@@ -6,7 +6,7 @@ import { resolve } from "node:path";
 
 import { Type } from "typebox";
 
-import { removeWorktree } from "../../worktree/index.ts";
+import { hasMergedPullRequest, removeWorktree } from "../../worktree/index.ts";
 import { describeError, describeRemoval } from "../presentation.ts";
 import { piRunner } from "../runner.ts";
 
@@ -24,8 +24,8 @@ export function registerRemoveTool(pi: ExtensionAPI): void {
 		label: "Remove worktree",
 		description: [
 			"Remove a worktree of the Jade workspace and keep its branch.",
-			"It refuses, and keeps the directory, when the worktree has uncommitted or untracked files, ignored files other than devenv caches and generated files, or commits that are not pushed.",
-			"The user confirms the removal when Pi runs interactively.",
+			"It refuses, and keeps the directory, when the worktree has uncommitted or untracked files, ignored files other than devenv caches, generated files and Cargo's build directory, or commits that are not pushed.",
+			"The user confirms the removal when Pi runs interactively, unless the pull request of the worktree's branch is merged.",
 		].join(" "),
 		promptSnippet: "Remove a worktree of the Jade workspace when nothing would be lost",
 		promptGuidelines: [
@@ -38,7 +38,12 @@ export function registerRemoveTool(pi: ExtensionAPI): void {
 		async execute(_toolCallIdentifier, parameters, signal, _onUpdate, context) {
 			const path = resolve(context.cwd, parameters.path.replace(/^@/, ""));
 
-			if (context.hasUI && !(await context.ui.confirm("Remove worktree?", path))) {
+			const runner = piRunner(pi, signal);
+
+			// A merged pull request means the task is finished, and its worktree goes without asking (D-0073).
+			const isFinished = await hasMergedPullRequest(runner, path);
+
+			if (!isFinished && context.hasUI && !(await context.ui.confirm("Remove worktree?", path))) {
 				return {
 					content: [{ type: "text", text: `The user did not confirm the removal of ${path}.` }],
 					structuredContent: { path, error: "RemovalNotConfirmed" },
@@ -47,7 +52,7 @@ export function registerRemoveTool(pi: ExtensionAPI): void {
 				};
 			}
 
-			const result = await removeWorktree(piRunner(pi, signal), path);
+			const result = await removeWorktree(runner, path);
 
 			return result.match<ToolResult<Static<typeof removeOutputSchema>, { path: string }>>({
 				ok: (outcome) => ({

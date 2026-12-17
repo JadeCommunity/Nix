@@ -40,10 +40,14 @@ function cleanWorktree(lines: ReturnType<typeof setup>["lines"], repositoryPath:
 }
 
 describe("unexpectedEntries", () => {
-	test("keeps changes and ignored files that devenv does not generate", () => {
-		const status = ["!! .devenv/", "!! .pi/extensions/", "!! .cargo/", " M src/main.rs", "?? notes.md", "!! target/", ""].join("\n");
+	test("keeps changes and ignored files that nothing generates", () => {
+		const status = ["!! .devenv/", "!! .pi/extensions/", "!! .cargo/", " M src/main.rs", "?? notes.md", "!! secrets.env", ""].join("\n");
 
-		expect(unexpectedEntries(status)).toEqual([" M src/main.rs", "?? notes.md", "!! target/"]);
+		expect(unexpectedEntries(status)).toEqual([" M src/main.rs", "?? notes.md", "!! secrets.env"]);
+	});
+
+	test("lets Cargo's build directory go", () => {
+		expect(unexpectedEntries("!! target/\n!! .devenv/\n")).toEqual([]);
 	});
 });
 

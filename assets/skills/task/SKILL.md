@@ -27,6 +27,7 @@ You carry out one task of the Jade project. Your working directory is a git work
 - Run the commands under Verification and the repository's checks. They pass with no warnings. When a command cannot run, say which one and why. Do not change configuration to get around it.
 - Follow the AGENTS.md files: devenv for every command, full words in names, no `unsafe`, the humanizer skill for Markdown, the pull request description included.
 - Edit a large file with targeted edits. Never rewrite it whole.
+- Give every test that waits on another process a timeout, and run test commands with a time limit. A test that hangs stops your whole session, because nothing interrupts it.
 
 ## Commits and the pull request
 

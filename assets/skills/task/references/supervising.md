@@ -15,6 +15,7 @@ The session in the Jade workspace launches one subagent for each task, reviews i
 - Give the subagent the task skill with `--skill <workspace>/.agents/skills/task`, and a prompt that names the task: "Carry out task T-0003 with the task skill."
 - Until Pi has the `pi-rex` version that handles the devenv hook, open the pane with no command, wait for the devenv prompt, and type the `pi` command. A command given to `open` is lost in a directory where the hook activates.
 - Add a line for the agent to `/tmp/jade-agents.tsv`, and remove it when the agent ends.
+- Watch a pane with a timeout of 30 minutes, not hours. A command that hangs keeps a running timer on the screen, so the watch never reports the pane as stalled. When the watch says "still running", read the screen: an elapsed time of many minutes on one command means a hang. Press `escape`, end the processes it left, say what you saw, and watch again.
 
 ## Review
 

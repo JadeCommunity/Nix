@@ -48,4 +48,4 @@ You carry out one task of the Jade project. Your working directory is a git work
 
 End with one marker line: `DONE <pull request URL>` and a short summary under it, or `BLOCKED` with the reason and your question. The supervisor reads that message to decide what to do next.
 
-The supervisor's side of this is in `references/supervising.md`.
+The supervisor's side of this is the supervision skill.

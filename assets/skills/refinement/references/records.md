@@ -10,7 +10,7 @@ Every record is one Markdown file named after its identifier, with front matter 
 | Refinement | R | open, resolved, dropped | REFINES a task, an epic or a milestone |
 | Decision | D | proposed, accepted, rejected, superseded | RESOLVES refinements, SUPERSEDES decisions |
 | Asset | A | current, replaced | ILLUSTRATES any record |
-| Note | N | active, closed | |
+| Handoff | H | active, closed | FOLLOWS the handoff before it |
 
 ## Refinement
 
@@ -121,11 +121,11 @@ devenv tasks run desktop:test
 - A task is a unit that one agent finishes in one session and one worktree. Split a task that needs two.
 - Notes is written by the supervisor when the task starts: which files another running task owns, where to look, what waits for a later task. The task skill tells the subagent to read it.
 
-## Task ownership and the handoff note
+## Task ownership and the handoff
 
 A task that an agent carries out has `status: doing` and an `owner`, the agent's session and pane label. Set both before the agent starts, and clear the owner when the work ends. Never start a task that has another owner.
 
-A supervisor keeps one Note of kind `handoff` with status `active`: what runs and who owns it, what waits on whom, and what comes next. Update it when the state changes and before stopping.
+The supervisor keeps one Handoff with status `active`, so that another session can take over at any moment. The supervision skill has its sections and the rules for keeping it current.
 
 ## Asset
 

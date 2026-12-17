@@ -13,6 +13,7 @@ Shared devenv configuration for the Jade repositories.
 - `modules/worktrees` builds the worktrees extension from `assets/worktrees` and adds it to `pi.extensions`.
 - `modules/refinement` adds the refinement skill from `assets/skills/refinement` to `pi.skills`. Only the Jade workspace imports it.
 - `modules/task` adds the task skill from `assets/skills/task` to `pi.skills`. Only the Jade workspace imports it, and passes it to subagents.
+- `modules/supervision` adds the supervision skill from `assets/skills/supervision` to `pi.skills`. Only the Jade workspace imports it.
 
 The profiles import both modules. The Jade workspace imports them directly, because it is not a repository and has no profile.
 
@@ -57,9 +58,11 @@ In Pi, run `/skill:refinement` from the Jade workspace, or ask for a refinement.
 
 ## Task skill
 
-The skill in `assets/skills/task` holds the rules for a subagent that carries out one task of the planning database in its own worktree: what to read, where it may work, how it commits and opens its pull request, where its questions go and how it reports. `references/supervising.md` is the supervisor's side: claiming a task, writing its Notes, launching, reviewing and cleaning up.
+The skill in `assets/skills/task` holds the rules for a subagent that carries out one task of the planning database in its own worktree: what to read, where it may work, how it commits and opens its pull request, where its questions go and how it reports. The supervisor starts a subagent with `pi --skill <workspace>/.agents/skills/task` and a prompt that names the task.
 
-The supervisor starts a subagent with `pi --skill <workspace>/.agents/skills/task` and a prompt that names the task.
+## Supervision skill
+
+The skill in `assets/skills/supervision` is the supervisor's side: taking over from another supervisor, keeping the handoff record of the planning database current, claiming a task and writing its Notes, launching, reviewing, merging and cleaning up. `scripts/status.sh` prints what a new supervisor needs: the active handoff, the tasks in flight, the open pull requests, the worktrees and the panes. `references/handoff.md` has the template of the handoff.
 
 ## Developing the extensions
 

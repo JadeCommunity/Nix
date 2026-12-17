@@ -20,7 +20,7 @@ function setup() {
 		status: `git -C ${worktreePath} status --porcelain --ignored=matching`,
 		upstream: `git -C ${worktreePath} rev-parse --abbrev-ref --symbolic-full-name @{u}`,
 		countFromUpstream: `git -C ${worktreePath} rev-list --count origin/task..HEAD`,
-		countFromBase: `git -C ${worktreePath} rev-list --count HEAD --not main`,
+		countFromBase: `git -C ${worktreePath} rev-list --count --right-only --cherry-pick main...HEAD`,
 		revoke: "devenv revoke",
 		remove: `git -C ${repositoryPath} twig remove ${worktreePath}`,
 	};
@@ -48,6 +48,10 @@ describe("unexpectedEntries", () => {
 
 	test("lets Cargo's build directory go", () => {
 		expect(unexpectedEntries("!! target/\n!! .devenv/\n")).toEqual([]);
+	});
+
+	test("lets the build directory of a crate below the root go", () => {
+		expect(unexpectedEntries("!! test-plugins/behavior/target/\n?? test-plugins/target.rs\n")).toEqual(["?? test-plugins/target.rs"]);
 	});
 });
 

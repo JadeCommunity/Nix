@@ -24,7 +24,7 @@ export function registerRemoveTool(pi: ExtensionAPI): void {
 		label: "Remove worktree",
 		description: [
 			"Remove a worktree of the Jade workspace and keep its branch.",
-			"It refuses, and keeps the directory, when the worktree has uncommitted or untracked files, ignored files other than devenv caches, generated files and Cargo's build directory, or commits that are not pushed.",
+			"It refuses, and keeps the directory, when the worktree has uncommitted or untracked files, ignored files other than devenv caches, generated files and Cargo's build directories, or commits that are not pushed. A commit whose patch is on main counts as pushed when the branch has no upstream, as after a merge with rebase.",
 			"The user confirms the removal when Pi runs interactively, unless the pull request of the worktree's branch is merged.",
 		].join(" "),
 		promptSnippet: "Remove a worktree of the Jade workspace when nothing would be lost",

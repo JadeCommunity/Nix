@@ -21,7 +21,8 @@ const baseBranch = "main";
 
 // Ignored entries that devenv, its tasks or the skills installer generate, and Cargo's build directory, which
 // a build makes again. git status names a directory instead of its files when everything inside it is ignored,
-// so both forms are listed.
+// so both forms are listed. A crate built on its own, such as a test plugin, has a build directory below the root,
+// which isCargoBuildDirectory accepts.
 const generatedEntries = new Set([
 	".devenv/",
 	".devenv.flake.nix",
@@ -39,11 +40,23 @@ const generatedEntries = new Set([
 	"target/",
 ]);
 
+function isCargoBuildDirectory(path: string): boolean {
+	return path === "target/" || path.endsWith("/target/");
+}
+
 /** Returns the `git status --porcelain --ignored=matching` lines that removing the worktree would lose. */
 export function unexpectedEntries(status: string): string[] {
-	return status
-		.split("\n")
-		.filter((line) => line !== "" && !(line.startsWith("!! ") && generatedEntries.has(line.slice(3))));
+	return status.split("\n").filter((line) => {
+		if (line === "")
+			return false;
+
+		if (!line.startsWith("!! "))
+			return true;
+
+		const path = line.slice(3);
+
+		return !(generatedEntries.has(path) || isCargoBuildDirectory(path));
+	});
 }
 
 function countUnpushedCommits(
@@ -55,8 +68,12 @@ function countUnpushedCommits(
 			runCommand(runner, "git", ["-C", worktreePath, "rev-parse", "--abbrev-ref", "--symbolic-full-name", "@{u}"], worktreePath),
 		);
 
-		// Without an upstream, unpushed work is every commit that is not on the base branch.
-		const range = upstream.code === 0 ? [`${upstream.stdout.trim()}..HEAD`] : ["HEAD", "--not", baseBranch];
+		// Without an upstream, unpushed work is every commit whose change is not on the base branch. A pull request
+		// merged with rebase puts new commits with the same patches on the base branch and deletes the remote branch,
+		// so the commits are compared by patch with --cherry-pick.
+		const range = upstream.code === 0
+			? [`${upstream.stdout.trim()}..HEAD`]
+			: ["--right-only", "--cherry-pick", `${baseBranch}...HEAD`];
 		const output = yield* Result.await(
 			runStep(
 				runner,
@@ -78,8 +95,8 @@ function countUnpushedCommits(
 
 /**
  * Removes a git twig worktree only when nothing would be lost: no uncommitted or untracked files, no ignored files
- * other than devenv caches, generated files and Cargo's build directory, and no commits missing from its upstream (from `main` when it has
- * no upstream). It revokes the worktree's devenv permission first and keeps the branch.
+ * other than devenv caches, generated files and Cargo's build directories, and no commits missing from its upstream (from `main` when it has
+ * no upstream, where a commit whose patch is on `main` counts as merged). It revokes the worktree's devenv permission first and keeps the branch.
  */
 export function removeWorktree(
 	runner: CommandRunner,

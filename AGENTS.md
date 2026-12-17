@@ -58,7 +58,7 @@ Shared devenv profiles, devenv modules and Pi extensions for the Jade repositori
 ## Validation
 
 - Before finishing a change, run the formatter, the linter and the tests through devenv. Checks must pass without warnings.
-- Do not commit or push unless the person asks.
+- Commit and push changes to this repository without asking, once the checks pass (D-0070). A forced push always needs the person.
 
 ## Commits
 

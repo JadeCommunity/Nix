@@ -7,6 +7,14 @@ let
     export PATH="${cargoGarbageCollector}/bin:$PATH"
     exec cargo gc clippy -- -D warnings
   '';
+  # On macOS, Apple's linker (ld-prime, from Xcode) links a test binary of Desktop about twice as fast as the ld64 of
+  # nixpkgs, which takes 1.8 s off an edit-and-test step of jade-desktop (T-0086). Without Xcode, and in CI, the build
+  # keeps the default linker.
+  appleLinker = "/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/ld";
+  linkerWithApple = pkgs.writeShellScript "cc-with-apple-linker" ''
+    if [ -z "''${CI:-}" ] && [ -x ${appleLinker} ]; then exec cc --ld-path=${appleLinker} "$@"; fi
+    exec cc "$@"
+  '';
 in
 {
   # A stable toolchain with a nightly rustfmt, which .rustfmt.toml needs for imports_granularity.
@@ -45,6 +53,10 @@ in
     [gc]
     keep = 16
     max-size = "20G"
+  '' + pkgs.lib.optionalString pkgs.stdenv.hostPlatform.isDarwin ''
+
+    [target.aarch64-apple-darwin]
+    linker = "${linkerWithApple}"
   '';
 
   files.".rustfmt.toml".text = ''

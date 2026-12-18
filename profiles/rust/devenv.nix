@@ -15,6 +15,17 @@ let
     if [ -z "''${CI:-}" ] && [ -x ${appleLinker} ]; then exec cc --ld-path=${appleLinker} "$@"; fi
     exec cc "$@"
   '';
+  # kache keeps the dependencies (registry and git crates, such as Rune and wasmtime) that any worktree compiled in one
+  # store for the user, with keys that leave out the worktree's path, so a new worktree restores them. The workspace's
+  # own crates go straight to rustc and build incrementally, as without a wrapper (T-0086). The store stays under
+  # 30 GiB. CI keeps sccache, which stores in the GitHub Actions cache.
+  rustcWrapper = pkgs.writeShellScript "rustc-wrapper" ''
+    if [ -n "''${CI:-}" ]; then exec ${pkgs.sccache}/bin/sccache "$@"; fi
+    case "''${CARGO_MANIFEST_DIR:-}" in
+      "''${CARGO_HOME:-$HOME/.cargo}"/*) KACHE_MAX_SIZE="''${KACHE_MAX_SIZE:-30GiB}" exec ${pkgs.kache}/bin/kache "$@" ;;
+    esac
+    exec "$@"
+  '';
 in
 {
   # A stable toolchain with a nightly rustfmt, which .rustfmt.toml needs for imports_granularity.
@@ -48,7 +59,7 @@ in
   # sccache does not cache.
   files.".cargo/config.toml".text = ''
     [build]
-    rustc-wrapper = "${pkgs.sccache}/bin/sccache"
+    rustc-wrapper = "${rustcWrapper}"
 
     [gc]
     keep = 16

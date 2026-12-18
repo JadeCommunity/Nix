@@ -22,7 +22,7 @@ const baseBranch = "main";
 // Ignored entries that devenv, its tasks or the skills installer generate, and Cargo's build directory, which
 // a build makes again. git status names a directory instead of its files when everything inside it is ignored,
 // so both forms are listed. A crate built on its own, such as a test plugin, has a build directory below the root,
-// which isCargoBuildDirectory accepts.
+// and a devenv project below the root, such as an example, has its own state directory. isNestedRebuildable accepts both.
 const generatedEntries = new Set([
 	".devenv/",
 	".devenv.flake.nix",
@@ -40,8 +40,8 @@ const generatedEntries = new Set([
 	"target/",
 ]);
 
-function isCargoBuildDirectory(path: string): boolean {
-	return path === "target/" || path.endsWith("/target/");
+function isNestedRebuildable(path: string): boolean {
+	return path === "target/" || path.endsWith("/target/") || path.endsWith("/.devenv/");
 }
 
 /** Returns the `git status --porcelain --ignored=matching` lines that removing the worktree would lose. */
@@ -55,7 +55,7 @@ export function unexpectedEntries(status: string): string[] {
 
 		const path = line.slice(3);
 
-		return !(generatedEntries.has(path) || isCargoBuildDirectory(path));
+		return !(generatedEntries.has(path) || isNestedRebuildable(path));
 	});
 }
 

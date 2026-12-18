@@ -50,6 +50,10 @@ describe("unexpectedEntries", () => {
 		expect(unexpectedEntries("!! target/\n!! .devenv/\n")).toEqual([]);
 	});
 
+	test("lets the devenv state of a project below the root go", () => {
+		expect(unexpectedEntries("!! example/.devenv/\n?? example/.devenv.md\n")).toEqual(["?? example/.devenv.md"]);
+	});
+
 	test("lets the build directory of a crate below the root go", () => {
 		expect(unexpectedEntries("!! test-plugins/behavior/target/\n?? test-plugins/target.rs\n")).toEqual(["?? test-plugins/target.rs"]);
 	});

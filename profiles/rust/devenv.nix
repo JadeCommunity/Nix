@@ -31,7 +31,9 @@ in
   tasks."skills:rust-best-practices".status = "test -d .agents/skills/rust-best-practices";
   tasks."skills:rust-best-practices".before = [ "devenv:enterShell" ];
 
-  # cargo gc keeps four generations of artefacts and trims the oldest ones past 20G per profile directory.
+  # cargo gc keeps sixteen generations of artefacts and trims the oldest ones past 20G per profile directory. With four,
+  # an agent's cycle (its own tests, then format, lint, test and headless) outran them: each check evicted what the next
+  # one needed, and a commit cycle in Desktop rebuilt 295 units and took 224 s instead of 121 s (T-0086).
   # sccache keeps compiled crates in one cache for the user, so worktrees reuse the dependencies that another
   # worktree already built instead of each compiling them again. Crates under cargo's home have the same path in
   # every worktree, which is what lets them hit the cache. The workspace's own crates build incrementally, which
@@ -41,7 +43,7 @@ in
     rustc-wrapper = "${pkgs.sccache}/bin/sccache"
 
     [gc]
-    keep = 4
+    keep = 16
     max-size = "20G"
   '';
 

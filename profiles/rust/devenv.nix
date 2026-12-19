@@ -47,7 +47,8 @@ in
   git-hooks.hooks.clippy.entry = "${clippyThroughCargoGarbageCollector}";
 
   tasks."skills:rust-best-practices".exec = "bunx skills add https://github.com/apollographql/skills --skill rust-best-practices -a pi";
-  tasks."skills:rust-best-practices".status = "test -d .agents/skills/rust-best-practices";
+  # Never in CI, as the skill of profiles/repository.
+  tasks."skills:rust-best-practices".status = ''test -n "''${CI:-}" || test -d .agents/skills/rust-best-practices'';
   tasks."skills:rust-best-practices".before = [ "devenv:enterShell" ];
 
   # cargo gc keeps sixteen generations of artefacts and trims the oldest ones past 20G per profile directory. With four,

@@ -20,9 +20,10 @@
 
   git-hooks.hooks.shellcheck.enable = true;
 
-  # Skills are fetched from their source when a shell starts, and only when they are missing.
+  # Skills are fetched from their source when a shell starts, and only when they are missing. CI needs no skill, and a
+  # fetch there can hang until devenv's timeout of 300 s (T-0090), so the status check counts a skill as present in CI.
   tasks."skills:humanizer".exec = "bunx skills add https://github.com/blader/humanizer -a pi";
-  tasks."skills:humanizer".status = "test -d .agents/skills/humanizer";
+  tasks."skills:humanizer".status = ''test -n "''${CI:-}" || test -d .agents/skills/humanizer'';
   tasks."skills:humanizer".before = [ "devenv:enterShell" ];
 
   files.".editorconfig".text = ''

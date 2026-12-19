@@ -54,6 +54,12 @@ in
   # an agent's cycle (its own tests, then format, lint, test and headless) outran them: each check evicted what the next
   # one needed, and a commit cycle in Desktop rebuilt 295 units and took 224 s instead of 121 s (T-0086).
   # The rustc wrapper above sends dependencies to kache, locally, and everything to sccache in CI.
+  # On macOS, rustc asks LLVM for asynchronous unwind tables by default. They also describe each epilogue, which the
+  # compact unwind format cannot express, so nearly every function got a DWARF entry as well, and the debug build of
+  # Desktop's jade-playground had a 17 MB __eh_frame, past the 16 MB that ld-prime can index (T-0089). Without forced
+  # tables, functions keep the synchronous unwind information that a Rust panic needs, and __eh_frame falls to 1.9 MB.
+  # The flag sits here rather than in the wrapper so that Cargo rebuilds what was compiled without it. CI sets an empty
+  # RUSTFLAGS, which replaces these flags, so its macOS builds keep the default tables.
   files.".cargo/config.toml".text = ''
     [build]
     rustc-wrapper = "${rustcWrapper}"
@@ -65,6 +71,7 @@ in
 
     [target.aarch64-apple-darwin]
     linker = "${linkerWithApple}"
+    rustflags = ["-C", "force-unwind-tables=no"]
   '';
 
   files.".rustfmt.toml".text = ''

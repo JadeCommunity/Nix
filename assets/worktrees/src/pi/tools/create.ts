@@ -34,7 +34,7 @@ export function registerCreateTool(pi: ExtensionAPI): void {
 			repository: Type.Optional(
 				Type.String({
 					description:
-						"A directory inside the repository to branch from, relative to the working directory, such as Desktop. Defaults to the working directory.",
+						"A directory inside the repository to branch from, relative to the working directory, such as Host. Defaults to the working directory.",
 				}),
 			),
 		}),

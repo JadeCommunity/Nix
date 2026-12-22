@@ -7,7 +7,7 @@ let
     export PATH="${cargoGarbageCollector}/bin:$PATH"
     exec cargo gc clippy -- -D warnings
   '';
-  # On macOS, Apple's linker (ld-prime, from Xcode) links a test binary of Desktop about twice as fast as the ld64 of
+  # On macOS, Apple's linker (ld-prime, from Xcode) links a test binary of Host about twice as fast as the ld64 of
   # nixpkgs, which takes 1.8 s off an edit-and-test step of jade-desktop (T-0086). Without Xcode, and in CI, the build
   # keeps the default linker.
   appleLinker = "/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/ld";
@@ -53,11 +53,11 @@ in
 
   # cargo gc keeps sixteen generations of artefacts and trims the oldest ones past 20G per profile directory. With four,
   # an agent's cycle (its own tests, then format, lint, test and headless) outran them: each check evicted what the next
-  # one needed, and a commit cycle in Desktop rebuilt 295 units and took 224 s instead of 121 s (T-0086).
+  # one needed, and a commit cycle in Host rebuilt 295 units and took 224 s instead of 121 s (T-0086).
   # The rustc wrapper above sends dependencies to kache, locally, and everything to sccache in CI.
   # On macOS, rustc asks LLVM for asynchronous unwind tables by default. They also describe each epilogue, which the
   # compact unwind format cannot express, so nearly every function got a DWARF entry as well, and the debug build of
-  # Desktop's jade-playground had a 17 MB __eh_frame, past the 16 MB that ld-prime can index (T-0089). Without forced
+  # Host's jade-playground had a 17 MB __eh_frame, past the 16 MB that ld-prime can index (T-0089). Without forced
   # tables, functions keep the synchronous unwind information that a Rust panic needs, and __eh_frame falls to 1.9 MB.
   # The flag sits here rather than in the wrapper so that Cargo rebuilds what was compiled without it. CI sets an empty
   # RUSTFLAGS, which replaces these flags, so its macOS builds keep the default tables.

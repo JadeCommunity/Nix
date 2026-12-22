@@ -106,7 +106,7 @@ sequenceDiagram
 ## Verification
 
 ```
-devenv tasks run desktop:test
+devenv tasks run host:test
 ```
 
 ## Notes

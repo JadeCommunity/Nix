@@ -9,7 +9,7 @@ The session, its tab, its model, when it started, and anything odd about its sta
 
 ## In flight
 
-- T-0005, pane "T-0005 Local Socket and Protocol" in the tab "Jade · Wave 5", worktree `Worktrees/Desktop/T-0005-local-socket-and-protocol`, pull request none yet, medium model at high effort. State: waits for the owner. Next: record the answer in D-0071, watch the pane, review.
+- T-0005, pane "T-0005 Local Socket and Protocol" in the tab "Jade · Wave 5", worktree `Worktrees/Host/T-0005-local-socket-and-protocol`, pull request none yet, medium model at high effort. State: waits for the owner. Next: record the answer in D-0071, watch the pane, review.
 
 ## Waiting on the owner
 

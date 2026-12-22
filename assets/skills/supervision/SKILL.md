@@ -38,7 +38,7 @@ Update it whenever the state changes: a task claimed or merged, a question raise
 
 - Pick tasks that can start. The status script lists them.
 - Two running tasks never change the same file without knowing it. The root `Cargo.toml`, `Cargo.lock`, `devenv.nix` and the `lib.rs` of a crate are shared by many tasks. Order the waves around them, and say in the Notes of each task which files another running task owns.
-- Check the free disk. A Desktop worktree grows to about 6G.
+- Check the free disk. A Host worktree grows to about 6G.
 - Claim the task: `status: doing`, and `owner` with the tab and the pane label.
 - Write a Notes section at the end of the task record with what you know now and the record does not say: where to look, what another task owns, what waits for a later task, what you will do yourself after the merge.
 - Update the handoff, and commit the database.

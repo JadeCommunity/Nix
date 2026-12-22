@@ -24,7 +24,7 @@ You carry out one task of the Jade project. Your working directory is a git work
 
 - The task is the contract. Stay inside its Scope. What it lists under Out belongs to another task.
 - Each scenario becomes a test. Each checklist item is true at the end.
-- Run the commands under Verification and the repository's checks. They pass with no warnings. Before each commit, run the repository's commit check, which runs the formatter, the linter and only the tests that the change affects (`desktop:commit` in Desktop). Before the pull request, run the full suite once (decision D-0106). When a command cannot run, say which one and why. Do not change configuration to get around it.
+- Run the commands under Verification and the repository's checks. They pass with no warnings. Before each commit, run the repository's commit check, which runs the formatter, the linter and only the tests that the change affects (`host:commit` in Host). Before the pull request, run the full suite once (decision D-0106). When a command cannot run, say which one and why. Do not change configuration to get around it.
 - Follow the AGENTS.md files: devenv for every command, full words in names, no `unsafe`, the humanizer skill for Markdown, the pull request description included.
 - Edit a large file with targeted edits. Never rewrite it whole.
 - A reusable command is a devenv task, and its script is written inside `devenv.nix`, not in a separate file (D-0008). When bash makes it hard to read, write it in another language with the task's `package`. A task takes its arguments with `--input name=value`, which arrive as JSON in `$DEVENV_TASK_INPUT`.

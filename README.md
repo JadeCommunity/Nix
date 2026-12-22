@@ -5,14 +5,24 @@ Shared devenv configuration for the Jade repositories.
 ## Profiles
 
 - `profiles/repository` is the base every Jade repository imports. It enables JavaScript with bun, configures Pi (the worktrees extension), runs shellcheck as a git hook, installs the humanizer skill outside CI and writes `.editorconfig`.
-- `profiles/rust` adds to `profiles/repository` a stable Rust toolchain with a nightly rustfmt, clippy as a git hook, `cargo gc` built from source (`profiles/rust/cargo-gc.nix`, pinned to v0.2) so no Homebrew formula is needed, the rust-best-practices skill (outside CI too) and `.rustfmt.toml`.
+- `profiles/rust` adds to `profiles/repository` a stable Rust toolchain with a nightly rustfmt, clippy as a git hook, `cargo gc` built from source (`packages/cargo-gc`, pinned to v0.2) so no Homebrew formula is needed, the rust-best-practices skill (outside CI too) and `.rustfmt.toml`.
+- `profiles/typescript` adds to `profiles/repository` a `bun install --frozen-lockfile` when a shell starts, and oxfmt and oxlint as git hooks. TypeScript, oxlint, oxlint-tsgolint and oxfmt come from the repository's `package.json`, so its `bun.lock` pins them and the profile installs none of them. oxfmt formats JavaScript, TypeScript, JSON, Markdown, YAML and CSS. oxlint runs with `--deny-warnings`; type-aware rules are turned on in the repository's `.oxlintrc.json` (`options.typeAware`).
+
+A repository can import both profiles, as the Application does.
+
+## Packages
+
+`packages/` holds the derivations that nixpkgs lacks, each called with `pkgs.callPackage`:
+
+- `packages/cargo-gc` builds the `cargo gc` subcommand from source.
+- `packages/nsh` installs the nsh command of Native Shell (https://nsh.dev) from its release archives, which hold the CLI and the runtime of each platform. nixpkgs has another program with this name.
 
 ## Modules
 
 - `modules/pi` configures the Pi coding agent for a project. `pi.mcpServers` writes `.pi/mcp.json`, `pi.extensions` links extensions into `.pi/extensions/`, and `pi.skills` links skills into `.agents/skills/`.
 - `modules/worktrees` builds the worktrees extension from `assets/worktrees` and adds it to `pi.extensions`.
 - `modules/interfaces` installs the free design skills of https://interfaces.dev/skills, outside CI only. The Application repository imports it, as `jade/modules/interfaces/default.nix` in its `devenv.yaml`, and so does the Jade workspace.
-- `modules/oxc` runs oxfmt and oxlint as Git hooks, from the `package.json` of the repository, and installs its packages when a shell starts. A repository with TypeScript imports it, as `jade/modules/oxc/default.nix` in its `devenv.yaml`.
+- `modules/nsh` adds nsh from `packages/nsh` to the shell. Its `nsh.package` option holds the package, for git hooks, which run outside the shell. The Application imports it, as `jade/modules/nsh/default.nix` in its `devenv.yaml`.
 
 The profiles import `modules/pi` and `modules/worktrees`. The Jade workspace imports them directly, because it is not a repository and has no profile.
 
@@ -31,13 +41,19 @@ imports:
   - jade/profiles/rust
 ```
 
+A repository with TypeScript imports `jade/profiles/typescript` the same way, next to `jade/profiles/rust` when it has Rust too.
+
 This needs devenv 2.4.1 or later. The repository's `devenv.lock` pins the commit of this repository; run `devenv update jade` to move to a newer one.
 
 The files a profile writes (`.editorconfig`, `.rustfmt.toml`, `.cargo/config.toml`, `.pre-commit-config.yaml`, `.pi/mcp.json`, `.pi/extensions/` and `.agents/skills/`) are symlinks into the Nix store or are installed by tasks, so add them to the repository's `.gitignore`.
 
 ## Git hooks
 
-The profiles install their git hooks (shellcheck, and clippy for Rust) into `.devenv/hooks` and point the repository's `core.hooksPath` there. prek refuses to install while `core.hooksPath` comes from outside the repository scope, such as a global Git configuration. The path is relative, so each worktree runs the hooks installed in its own `.devenv`.
+The profiles install their git hooks (shellcheck, clippy and rustfmt for Rust, oxfmt and oxlint for TypeScript) into `.devenv/hooks` and point the repository's `core.hooksPath` there. prek refuses to install while `core.hooksPath` comes from outside the repository scope, such as a global Git configuration. The path is relative, so each worktree runs the hooks installed in its own `.devenv`.
+
+Git runs the hooks with its own `PATH`, also when the commit starts outside the shell. oxfmt, oxlint and tsgolint start through `#!/usr/bin/env node`, and oxlint runs its JavaScript plugins in that Node, so the TypeScript hooks put the shell's Node first on `PATH`.
+
+The npm package oxlint-tsgolint installs the tsgolint binary of each platform. On macOS it runs as installed. On Linux, the x86-64 binary is linked against glibc (`/lib64/ld-linux-x86-64.so.2`), so it runs on a GitHub Actions Ubuntu runner after `bun install`, while NixOS needs nix-ld or a patched binary. The arm64 binary is static.
 
 ## Worktrees extension
 

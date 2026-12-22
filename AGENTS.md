@@ -31,7 +31,9 @@ Shared devenv profiles, devenv modules and Pi extensions for the Jade repositori
 - Prefer attribute paths (`a.b.c = value;`) to nested blocks, and `with pkgs; [ jq git ]` to `[ pkgs.jq pkgs.git ]` in package lists.
 - Use a devenv module when one exists (`languages.javascript.bun.enable`, `languages.rust.enable`) instead of adding the package by hand.
 - A change here reaches a repository only after `devenv update jade` runs there. Before pushing a profile change, test it from a repository by pointing its `jade` input at `path:../Nix` for that test only; do not commit that input.
-- Profiles must work in every repository that imports them. Keep repository-specific configuration in that repository's `devenv.nix`.
+- Profiles must work in every repository that imports them, alone or together (`profiles/rust` with `profiles/typescript`). Keep repository-specific configuration in that repository's `devenv.nix`.
+- A package that nixpkgs lacks goes in `packages/<name>/default.nix`, written for `pkgs.callPackage`. Profiles and modules call it from there.
+- Git hooks run outside the shell too, so a hook's entry refers to its tools by store path or puts them on `PATH` itself.
 
 ## TypeScript
 

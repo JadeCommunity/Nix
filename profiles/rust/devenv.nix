@@ -1,7 +1,7 @@
 { config, pkgs, inputs, ... }:
 let
   rustBin = inputs.rust-overlay.lib.mkRustBin { } pkgs;
-  cargoGarbageCollector = pkgs.callPackage ./cargo-gc.nix { };
+  cargoGarbageCollector = pkgs.callPackage ../../packages/cargo-gc { };
   # prek runs the entry without a shell, so the script sets PATH itself.
   clippyThroughCargoGarbageCollector = pkgs.writeShellScript "clippy-through-cargo-gc" ''
     export PATH="${cargoGarbageCollector}/bin:$PATH"

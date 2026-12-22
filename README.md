@@ -14,8 +14,9 @@ Shared devenv configuration for the Jade repositories.
 - `modules/refinement` adds the refinement skill from `assets/skills/refinement` to `pi.skills`. Only the Jade workspace imports it.
 - `modules/task` adds the task skill from `assets/skills/task` to `pi.skills`. Only the Jade workspace imports it, and passes it to subagents.
 - `modules/supervision` adds the supervision skill from `assets/skills/supervision` to `pi.skills`. Only the Jade workspace imports it.
+- `modules/interfaces` installs the free design skills of https://interfaces.dev/skills, outside CI only. The Application repository imports it, as `jade/modules/interfaces/default.nix` in its `devenv.yaml`, and so does the Jade workspace.
 
-The profiles import both modules. The Jade workspace imports them directly, because it is not a repository and has no profile.
+The profiles import `modules/pi` and `modules/worktrees`. The Jade workspace imports them directly, because it is not a repository and has no profile.
 
 Pi loads `.pi/` only in a trusted project. Run `/trust` once in Pi from the Jade workspace: the decision also covers the repositories and worktrees inside it.
 

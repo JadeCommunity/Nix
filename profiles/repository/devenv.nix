@@ -9,8 +9,6 @@
   languages.javascript.bun.enable = true;
 
   pi.enable = true;
-  pi.mcpServers.devenv.command = "devenv";
-  pi.mcpServers.devenv.args = [ "mcp" ];
 
   # prek refuses to install hooks while core.hooksPath is set outside the repository scope, for
   # example in the global Git configuration. The relative path resolves inside each worktree.

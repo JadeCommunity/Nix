@@ -4,8 +4,8 @@ Shared devenv configuration for the Jade repositories.
 
 ## Profiles
 
-- `profiles/repository` is the base every Jade repository imports. It enables JavaScript with bun, configures Pi (the worktrees extension), runs shellcheck as a git hook, installs the humanizer skill outside CI and writes `.editorconfig`.
-- `profiles/rust` adds to `profiles/repository` a stable Rust toolchain with a nightly rustfmt, clippy as a git hook, `cargo gc` built from source (`packages/cargo-gc`, pinned to v0.2) so no Homebrew formula is needed, the rust-best-practices skill (outside CI too) and `.rustfmt.toml`.
+- `profiles/repository` is the base every Jade repository imports. It enables JavaScript with bun, configures Pi (the worktrees extension and the shared skills), runs shellcheck as a git hook, installs the humanizer skill outside CI and writes `.editorconfig`.
+- `profiles/rust` adds to `profiles/repository` a stable Rust toolchain with a nightly rustfmt, clippy as a git hook, `cargo gc` built from source (`packages/cargo-gc`, pinned to v0.2) so no Homebrew formula is needed, the rust-best-practices skill (outside CI too), the `jade-rust` skill and `.rustfmt.toml`.
 - `profiles/typescript` adds to `profiles/repository` a `bun install --frozen-lockfile` when a shell starts, and oxfmt and oxlint as git hooks. TypeScript, oxlint, oxlint-tsgolint and oxfmt come from the repository's `package.json`, so its `bun.lock` pins them and the profile installs none of them. oxfmt formats JavaScript, TypeScript, JSON, Markdown, YAML and CSS. oxlint runs with `--deny-warnings`; type-aware rules are turned on in the repository's `.oxlintrc.json` (`options.typeAware`).
 
 A repository can import both profiles, as the Application does.
@@ -20,11 +20,12 @@ A repository can import both profiles, as the Application does.
 ## Modules
 
 - `modules/pi` configures the Pi coding agent for a project. `pi.mcpServers` writes `.pi/mcp.json`, `pi.extensions` links extensions into `.pi/extensions/`, and `pi.skills` links skills into `.agents/skills/`.
+- `modules/skills` links the skills that every repository shares, from `assets/skills`, with `pi.skills`.
 - `modules/worktrees` builds the worktrees extension from `assets/worktrees` and adds it to `pi.extensions`.
 - `modules/interfaces` installs the free design skills of https://interfaces.dev/skills, outside CI only. The Application repository imports it, as `jade/modules/interfaces/default.nix` in its `devenv.yaml`, and so does the Jade workspace.
 - `modules/nsh` adds nsh from `packages/nsh` to the shell. Its `nsh.package` option holds the package, for git hooks, which run outside the shell. The Application imports it, as `jade/modules/nsh/default.nix` in its `devenv.yaml`.
 
-The profiles import `modules/pi` and `modules/worktrees`. The Jade workspace imports them directly, because it is not a repository and has no profile.
+The profiles import `modules/pi`, `modules/skills` and `modules/worktrees`. The Jade workspace imports them directly, because it is not a repository and has no profile.
 
 Pi loads `.pi/` only in a trusted project. Run `/trust` once in Pi from the Jade workspace: the decision also covers the repositories and worktrees inside it.
 
@@ -64,6 +65,15 @@ The extension gives the agent the `worktree_create` and `worktree_remove` tools,
 `worktree_remove`, or `/worktree remove <path>`, removes a worktree only when nothing would be lost. It refuses when the worktree has uncommitted or untracked files, ignored files other than devenv caches, generated files and Cargo's `target/`, or commits missing from its upstream (from `main` when there is no upstream). It runs `devenv revoke` first and keeps the branch. The tool asks you to confirm when Pi runs interactively, unless the pull request of the worktree's branch is merged: a finished task's worktree goes without asking.
 
 Both expect the repository to sit directly inside the Jade workspace, which has a `devenv.nix` at its root.
+
+## Skills
+
+The project's own skills hold the rules that an agent needs only for some tasks, so that each `AGENTS.md` stays short. Their sources are tracked, and `pi.skills` links them into `.agents/skills/`, which Git ignores.
+
+- `assets/skills/` holds the skills that every repository shares: `jade-code` (naming and code), `jade-workflow` (worktrees, commits, pushes and pull requests), `jade-tooling` (devenv, tasks, generated files and skills) and `jade-planning` (the planning database). `modules/skills` links them. `profiles/rust` links `jade-rust` (Rust and its lints).
+- A repository keeps its own skills in its `skills/` folder and links them from its `devenv.nix`, only when `config.devenv.root` is the repository, because the Jade workspace imports that file too. This repository's own skill is `skills/nix-development`.
+
+Pi looks for `.agents/skills/` from the working directory up to the root of the Git repository, or of the worktree. A session in a repository or a worktree therefore sees that checkout's links and not the workspace's, and a session in the workspace sees the workspace's.
 
 ## Developing the extensions
 

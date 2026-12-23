@@ -1,0 +1,27 @@
+---
+name: jade-workflow
+description: How a task of a Jade repository goes from its worktree to a pull request, and who may commit and push. Load before creating or removing a worktree, committing, pushing or opening a pull request.
+---
+
+# From worktree to pull request
+
+## Worktrees
+
+- Each task runs in its own agent session and its own worktree, at `Worktrees/<repository>/<branch>` in the Jade workspace.
+- Create a worktree with the `worktree_create` tool or `/worktree create <name>`, never with `git worktree add` or by hand. It runs `git twig new -b <name> <path> HEAD` and prepares the worktree's devenv shell.
+- Remove a worktree with the `worktree_remove` tool or `/worktree remove <path>`, never by hand. It removes a worktree only when nothing would be lost.
+- git twig copies only committed files. Commit `devenv.nix` and `devenv.lock` before creating worktrees that depend on them.
+
+## Checks
+
+- Before finishing a change, run the repository's formatter, linter and tests through devenv. The skill or the AGENTS.md of the repository names its tasks. Checks pass without warnings.
+
+## Commits and pushes
+
+- Do not commit or push unless the person asks. There are two exceptions:
+  - In the Database and Nix repositories, commit and push without asking once their checks pass (D-0070).
+  - A subagent that carries out a task commits in its worktree, pushes its branch and opens a pull request without asking, in any repository. It never merges (D-0072).
+- `git push --force-with-lease` needs no question. A plain `--force` always needs the person.
+- Write commit messages as Conventional Commits: `<type>(<scope>): <summary>`, with a type such as `feat`, `fix`, `docs` or `chore`. Start the summary with a capital letter.
+- When a commit carries out a record of the planning database, put the record's identifier in the scope: `feat(T-0012): Sign in with a passkey`, `chore(D-0005): Install the humanizer skill`. Use the task when there is one, and otherwise the decision, refinement or epic that the change carries out. Leave the scope out when no record applies.
+- Load the humanizer skill before writing a commit body or the text of a pull request.

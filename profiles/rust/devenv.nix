@@ -46,6 +46,8 @@ in
   # Clippy runs through cargo gc, so the build directory stays bounded (see .cargo/config.toml).
   git-hooks.hooks.clippy.entry = "${clippyThroughCargoGarbageCollector}";
 
+  pi.skills.jade-rust = ../../assets/skills/jade-rust;
+
   tasks."skills:rust-best-practices".exec = "bunx skills add https://github.com/apollographql/skills --skill rust-best-practices -a pi";
   # Never in CI, as the skill of profiles/repository.
   tasks."skills:rust-best-practices".status = ''test -n "''${CI:-}" || test -d .agents/skills/rust-best-practices'';

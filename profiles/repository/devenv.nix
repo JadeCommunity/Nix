@@ -2,6 +2,7 @@
 {
   imports = [
     ../../modules/pi
+    ../../modules/skills
     ../../modules/worktrees
   ];
 

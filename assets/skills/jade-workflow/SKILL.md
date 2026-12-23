@@ -19,9 +19,10 @@ description: How a task of a Jade repository goes from its worktree to a pull re
 
 ## Commits and pushes
 
-- Do not commit or push unless the person asks. There are two exceptions:
+- Do not commit or push unless the person asks. There are three exceptions:
   - In the Database and Nix repositories, commit and push without asking once their checks pass (D-0070).
   - A subagent that carries out a task commits in its worktree, pushes its branch and opens a pull request without asking, in any repository. It never merges (D-0072).
+  - The session that the person talks to commits, pushes and opens pull requests for the work that the person asked for, and merges them with a rebase, without asking, in any repository (D-0134). It first reviews the whole diff, also that of a subagent, and sees the checks pass on the head that it merges. It does not merge what waits for a choice of the person.
 - `git push --force-with-lease` needs no question. A plain `--force` always needs the person.
 - Write commit messages as Conventional Commits: `<type>(<scope>): <summary>`, with a type such as `feat`, `fix`, `docs` or `chore`. Start the summary with a capital letter.
 - When a commit carries out a record of the planning database, put the record's identifier in the scope: `feat(T-0012): Sign in with a passkey`, `chore(D-0005): Install the humanizer skill`. Use the task when there is one, and otherwise the decision, refinement or epic that the change carries out. Leave the scope out when no record applies.

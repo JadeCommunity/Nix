@@ -54,6 +54,16 @@ describe("unexpectedEntries", () => {
 		expect(unexpectedEntries("!! example/.devenv/\n?? example/.devenv.md\n")).toEqual(["?? example/.devenv.md"]);
 	});
 
+	test("lets go what Bun, a package build and nsh make again, at any depth", () => {
+		const status = ["!! node_modules/", "!! packages/icons/dist/", "!! application/src/.nsh/", "!! packages/icons/src/generated.ts"].join("\n");
+
+		expect(unexpectedEntries(status)).toEqual([]);
+	});
+
+	test("keeps an ignored file whose name only resembles a build directory", () => {
+		expect(unexpectedEntries("!! notes-dist/\n!! dist.env\n")).toEqual(["!! notes-dist/", "!! dist.env"]);
+	});
+
 	test("lets the build directory of a crate below the root go", () => {
 		expect(unexpectedEntries("!! test-plugins/behavior/target/\n?? test-plugins/target.rs\n")).toEqual(["?? test-plugins/target.rs"]);
 	});

@@ -40,8 +40,13 @@ const generatedEntries = new Set([
 	"target/",
 ]);
 
+// What Bun installs, the packages of a workspace build and nsh writes, at the root or in a package below it.
+const rebuildableNames = new Set(["target/", ".devenv/", "node_modules/", "dist/", ".nsh/", "generated.ts"]);
+
 function isNestedRebuildable(path: string): boolean {
-	return path === "target/" || path.endsWith("/target/") || path.endsWith("/.devenv/");
+	const parent = path.replace(/\/$/, "").lastIndexOf("/");
+
+	return rebuildableNames.has(path.slice(parent + 1));
 }
 
 /** Returns the `git status --porcelain --ignored=matching` lines that removing the worktree would lose. */
@@ -95,7 +100,7 @@ function countUnpushedCommits(
 
 /**
  * Removes a git twig worktree only when nothing would be lost: no uncommitted or untracked files, no ignored files
- * other than devenv caches, generated files and Cargo's build directories, and no commits missing from its upstream (from `main` when it has
+ * other than devenv caches, generated files, installed packages and build directories, and no commits missing from its upstream (from `main` when it has
  * no upstream, where a commit whose patch is on `main` counts as merged). It revokes the worktree's devenv permission first and keeps the branch.
  */
 export function removeWorktree(

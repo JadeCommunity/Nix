@@ -1,5 +1,10 @@
-{ ... }:
+{ config, lib, ... }:
 {
+  # The skill of this repository, only in its checkouts: the Jade workspace imports this file too.
+  pi.skills = lib.mkIf (config.devenv.root == toString ./.) {
+    nix-development = ./skills/nix-development;
+  };
+
   # The worktrees extension in assets/. toString keeps the path of the checkout, so the tasks run there also
   # when the Jade workspace imports this file.
   tasks."nix:worktrees-install".exec = "bun install --frozen-lockfile";

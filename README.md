@@ -5,7 +5,7 @@ Shared devenv configuration for the Jade repositories.
 ## Profiles
 
 - `profiles/repository` is the base every Jade repository imports. It enables JavaScript with bun, configures Pi (the worktrees extension and the shared skills), runs shellcheck as a git hook, installs the humanizer skill outside CI and writes `.editorconfig`.
-- `profiles/rust` adds to `profiles/repository` a stable Rust toolchain with a nightly rustfmt, clippy as a git hook, `cargo gc` built from source (`packages/cargo-gc`, pinned to v0.2) so no Homebrew formula is needed, the rust-best-practices skill (outside CI too), the `jade-rust` skill and `.rustfmt.toml`.
+- `profiles/rust` adds to `profiles/repository` a stable Rust toolchain with a nightly rustfmt, clippy as a git hook, `cargo gc` built from source (`packages/cargo-gc`, pinned to v0.2) so no Homebrew formula is needed, which goes through `with-environment` and, for what builds or tests, through `with-place`, the rust-best-practices skill (outside CI too), the `jade-rust` skill and `.rustfmt.toml`.
 - `profiles/typescript` adds to `profiles/repository` a `bun install --frozen-lockfile` when a shell starts, and oxfmt and oxlint as git hooks. TypeScript, oxlint, oxlint-tsgolint and oxfmt come from the repository's `package.json`, so its `bun.lock` pins them and the profile installs none of them. oxfmt formats JavaScript, TypeScript, JSON, Markdown, YAML and CSS. oxlint runs with `--deny-warnings`; type-aware rules are turned on in the repository's `.oxlintrc.json` (`options.typeAware`).
 
 A repository can import both profiles, as the Application does.
@@ -15,6 +15,8 @@ A repository can import both profiles, as the Application does.
 `packages/` holds the derivations that nixpkgs lacks, each called with `pkgs.callPackage`:
 
 - `packages/cargo-gc` builds the `cargo gc` subcommand from source.
+- `packages/with-environment` runs a command with the variables of the devenv shell of its checkout, also when only `.devenv/profile/bin` is on PATH. Cargo builds a crate again when a variable that its build script read is another one, so a worktree that changed between the two ways built about 30 crates each time. With only the PATH, Cargo also took the Clippy of rustup in place of that of the profile.
+- `packages/with-place` runs a command once one of the four places of the machine is free, with `nice`. A place is a lock on a file in `~/.cache/jade-queue`, which the system gives back when the command ends. While all are taken, it says which commands have them. In CI and with `JADE_QUEUE=off` the command runs at once.
 - `packages/nsh` installs the nsh command of Native Shell (https://nsh.dev) from its release archives, which hold the CLI and the runtime of each platform. nixpkgs has another program with this name.
 
 ## Modules
@@ -23,7 +25,7 @@ A repository can import both profiles, as the Application does.
 - `modules/skills` links the skills that every repository shares, from `assets/skills`, with `pi.skills`.
 - `modules/worktrees` builds the worktrees extension from `assets/worktrees` and adds it to `pi.extensions`.
 - `modules/interfaces` installs the free design skills of https://interfaces.dev/skills, outside CI only. The Application repository imports it, as `jade/modules/interfaces/default.nix` in its `devenv.yaml`, and so does the Jade workspace.
-- `modules/nsh` adds nsh from `packages/nsh` to the shell. Its `nsh.package` option holds the package, for git hooks, which run outside the shell. The Application imports it, as `jade/modules/nsh/default.nix` in its `devenv.yaml`.
+- `modules/nsh` adds nsh from `packages/nsh` to the shell, through `with-environment` and, for what builds or tests without a window, through `with-place`. Its `nsh.package` option holds the package, for git hooks, which run outside the shell. The Application imports it, as `jade/modules/nsh/default.nix` in its `devenv.yaml`.
 
 The profiles import `modules/pi`, `modules/skills` and `modules/worktrees`. The Jade workspace imports them directly, because it is not a repository and has no profile.
 

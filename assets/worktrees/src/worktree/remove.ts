@@ -13,6 +13,7 @@ import {
 	WorktreeRemovalFailed,
 	WorktreeStatusFailed,
 } from "./error.ts";
+import { isWhollyMerged } from "./merged.ts";
 import { findRepository } from "./repository.ts";
 
 export type RemovalOutcome = "removed" | "removedWithoutRevoke" | "alreadyAbsent";
@@ -38,6 +39,7 @@ const generatedEntries = new Set([
 	".agents/",
 	".agents/skills/",
 	"target/",
+	"application/theme.json",
 ]);
 
 // What Bun installs, the packages of a workspace build and nsh writes, at the root or in a package below it.
@@ -49,10 +51,13 @@ function isNestedRebuildable(path: string): boolean {
 	return rebuildableNames.has(path.slice(parent + 1));
 }
 
+// The shell of a new worktree fetches the skills from outside that are missing, and that writes this file.
+const writtenByShell = " M skills-lock.json";
+
 /** Returns the `git status --porcelain --ignored=matching` lines that removing the worktree would lose. */
 export function unexpectedEntries(status: string): string[] {
 	return status.split("\n").filter((line) => {
-		if (line === "")
+		if (line === "" || line === writtenByShell)
 			return false;
 
 		if (!line.startsWith("!! "))
@@ -101,7 +106,8 @@ function countUnpushedCommits(
 /**
  * Removes a git twig worktree only when nothing would be lost: no uncommitted or untracked files, no ignored files
  * other than devenv caches, generated files, installed packages and build directories, and no commits missing from its upstream (from `main` when it has
- * no upstream, where a commit whose patch is on `main` counts as merged). It revokes the worktree's devenv permission first and keeps the branch.
+ * no upstream, where a commit whose patch is on `main` counts as merged), unless they all went into a merged pull request. It revokes the
+ * worktree's devenv permission first and keeps the branch.
  */
 export function removeWorktree(
 	runner: CommandRunner,
@@ -129,7 +135,7 @@ export function removeWorktree(
 
 		const count = yield* Result.await(countUnpushedCommits(runner, worktreePath));
 
-		if (count > 0)
+		if (count > 0 && !(await isWhollyMerged(runner, worktreePath)))
 			return Result.err(new WorktreeHasUnpushedCommits({ worktreePath, count }));
 
 		// A failed revoke leaves a stale permission entry behind, which does not justify keeping the worktree.

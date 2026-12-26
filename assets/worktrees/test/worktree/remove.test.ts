@@ -21,6 +21,9 @@ function setup() {
 		upstream: `git -C ${worktreePath} rev-parse --abbrev-ref --symbolic-full-name @{u}`,
 		countFromUpstream: `git -C ${worktreePath} rev-list --count origin/task..HEAD`,
 		countFromBase: `git -C ${worktreePath} rev-list --count --right-only --cherry-pick main...HEAD`,
+		branch: `git -C ${worktreePath} rev-parse --abbrev-ref HEAD`,
+		merged: "gh pr list --head task --state merged --json headRefOid --jq .[].headRefOid",
+		isPart: `git -C ${worktreePath} merge-base --is-ancestor HEAD 0a1b`,
 		revoke: "devenv revoke",
 		remove: `git -C ${repositoryPath} twig remove ${worktreePath}`,
 	};
@@ -55,9 +58,14 @@ describe("unexpectedEntries", () => {
 	});
 
 	test("lets go what Bun, a package build and nsh make again, at any depth", () => {
-		const status = ["!! node_modules/", "!! packages/icons/dist/", "!! application/src/.nsh/", "!! packages/icons/src/generated.ts"].join("\n");
+		const status = ["!! node_modules/", "!! packages/icons/dist/", "!! application/src/.nsh/", "!! packages/icons/src/generated.ts", "!! application/theme.json"].join("\n");
 
 		expect(unexpectedEntries(status)).toEqual([]);
+	});
+
+	test("lets the change go that the shell makes in the list of skills, and no other one there", () => {
+		expect(unexpectedEntries(" M skills-lock.json\n")).toEqual([]);
+		expect(unexpectedEntries("M  skills-lock.json\n")).toEqual(["M  skills-lock.json"]);
 	});
 
 	test("keeps an ignored file whose name only resembles a build directory", () => {
@@ -151,6 +159,22 @@ describe("removeWorktree", () => {
 
 		expect(result.isErr() && result.error).toMatchObject({ _tag: "WorktreeHasUnpushedCommits", count: 2 });
 		expect(calls.map((call) => call.line)).not.toContain(lines.revoke);
+	});
+
+	test("removes a worktree whose commits are not pushed and went into a merged pull request", async () => {
+		const { repositoryPath, worktreePath, lines } = setup();
+		const { runner } = fakeRunner({
+			...cleanWorktree(lines, repositoryPath),
+			[lines.upstream]: failure(128, "fatal: no upstream configured"),
+			[lines.countFromBase]: success("2\n"),
+			[lines.branch]: success("task\n"),
+			[lines.merged]: success("0a1b\n"),
+			[lines.isPart]: success(),
+		});
+
+		const result = await removeWorktree(runner, worktreePath);
+
+		expect(result.isOk() && result.value).toBe("removed");
 	});
 
 	test("keeps a worktree when the commits cannot be counted", async () => {

@@ -6,7 +6,7 @@ import { resolve } from "node:path";
 
 import { Type } from "typebox";
 
-import { hasMergedPullRequest, removeWorktree } from "../../worktree/index.ts";
+import { removeWorktree } from "../../worktree/index.ts";
 import { describeError, describeRemoval } from "../presentation.ts";
 import { piRunner } from "../runner.ts";
 
@@ -24,8 +24,8 @@ export function registerRemoveTool(pi: ExtensionAPI): void {
 		label: "Remove worktree",
 		description: [
 			"Remove a worktree of the Jade workspace and keep its branch.",
-			"It refuses, and keeps the directory, when the worktree has uncommitted or untracked files, ignored files other than devenv caches, generated files, installed packages and build directories, or commits that are not pushed. A commit whose patch is on main counts as pushed when the branch has no upstream, as after a merge with rebase, and so does every commit that went into a merged pull request.",
-			"The user confirms the removal when Pi runs interactively, unless the pull request of the worktree's branch is merged.",
+			"It refuses, and keeps the directory, when the worktree has uncommitted or untracked files, ignored files other than devenv caches, generated files, installed packages and build directories, or commits that are neither merged nor pushed.",
+			"It asks nobody when every commit is merged, which is when its patch is on main or it went into a merged pull request. So a worktree without commits of its own goes too. When commits are only pushed, the user confirms the removal if Pi runs interactively.",
 		].join(" "),
 		promptSnippet: "Remove a worktree of the Jade workspace when nothing would be lost",
 		promptGuidelines: [
@@ -38,21 +38,11 @@ export function registerRemoveTool(pi: ExtensionAPI): void {
 		async execute(_toolCallIdentifier, parameters, signal, _onUpdate, context) {
 			const path = resolve(context.cwd, parameters.path.replace(/^@/, ""));
 
-			const runner = piRunner(pi, signal);
-
-			// A merged pull request means the task is finished, and its worktree goes without asking (D-0073).
-			const isFinished = await hasMergedPullRequest(runner, path);
-
-			if (!isFinished && context.hasUI && !(await context.ui.confirm("Remove worktree?", path))) {
-				return {
-					content: [{ type: "text", text: `The user did not confirm the removal of ${path}.` }],
-					structuredContent: { path, error: "RemovalNotConfirmed" },
-					details: { path },
-					isError: true,
-				};
-			}
-
-			const result = await removeWorktree(runner, path);
+			const result = await removeWorktree(
+				piRunner(pi, signal),
+				path,
+				async () => !context.hasUI || context.ui.confirm("Remove a worktree whose commits are not merged?", path),
+			);
 
 			return result.match<ToolResult<Static<typeof removeOutputSchema>, { path: string }>>({
 				ok: (outcome) => ({

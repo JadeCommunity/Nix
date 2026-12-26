@@ -28,19 +28,27 @@ async function mergedHeads(runner: CommandRunner, worktreePath: string): Promise
 	return merged.value.stdout.split("\n").filter((commit) => commit !== "");
 }
 
-/**
- * Tells whether the branch of the worktree has a merged pull request. That is when its task is finished and the
- * worktree can go without asking the person. Any failure counts as not merged, so the caller still asks.
- */
-export async function hasMergedPullRequest(runner: CommandRunner, worktreePath: string): Promise<boolean> {
-	return (await mergedHeads(runner, worktreePath)).length > 0;
+/** Tells whether main of GitHub, as this machine last saw it, has the change of every commit of the worktree. */
+async function isOnMain(runner: CommandRunner, worktreePath: string): Promise<boolean> {
+	const missing = await runCommand(
+		runner,
+		"git",
+		["-C", worktreePath, "rev-list", "--count", "--right-only", "--cherry-pick", "origin/main...HEAD"],
+		worktreePath,
+	);
+
+	return missing.isOk() && missing.value.code === 0 && missing.value.stdout.trim() === "0";
 }
 
 /**
- * Tells whether every commit of the worktree went into a merged pull request. After a merge with rebase the commits on
- * main are others, and the main of this machine can lack them, so Git alone counts the commits as not pushed.
+ * Tells whether every commit of the worktree is on main by its patch, or went into a merged pull request. A merge with
+ * rebase makes other commits on main, and this machine may not have fetched them, so GitHub tells of the second. Any
+ * failure counts as not merged.
  */
-export async function isWhollyMerged(runner: CommandRunner, worktreePath: string): Promise<boolean> {
+export async function isMerged(runner: CommandRunner, worktreePath: string): Promise<boolean> {
+	if (await isOnMain(runner, worktreePath))
+		return true;
+
 	for (const commit of await mergedHeads(runner, worktreePath)) {
 		const isPart = await runCommand(
 			runner,

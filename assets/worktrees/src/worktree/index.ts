@@ -6,6 +6,7 @@ export {
 	DevenvAllowFailed,
 	DevenvShellFailed,
 	OutsideJadeWorkspace,
+	RemovalNotConfirmed,
 	RepositoryNotFound,
 	UnpushedCommitCountFailed,
 	WorktreeCheckoutFailed,
@@ -14,5 +15,5 @@ export {
 	WorktreeRemovalFailed,
 	WorktreeStatusFailed,
 } from "./error.ts";
-export { hasMergedPullRequest, isWhollyMerged } from "./merged.ts";
+export { isMerged } from "./merged.ts";
 export { removeWorktree, unexpectedEntries } from "./remove.ts";

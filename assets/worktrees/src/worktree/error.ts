@@ -126,6 +126,18 @@ export class WorktreeHasUnpushedCommits extends TaggedError("WorktreeHasUnpushed
 	}
 }
 
+export class RemovalNotConfirmed extends TaggedError("RemovalNotConfirmed")<{
+	worktreePath: string;
+	message: string;
+}> {
+	constructor(properties: { worktreePath: string }) {
+		super({
+			...properties,
+			message: `Kept ${properties.worktreePath}: the person did not confirm its removal. It has commits that are pushed and not merged.`,
+		});
+	}
+}
+
 export class WorktreeRemovalFailed extends TaggedError("WorktreeRemovalFailed")<{
 	worktreePath: string;
 	exitCode: number;
@@ -155,4 +167,5 @@ export type RemoveWorktreeError =
 	| WorktreeHasLocalFiles
 	| UnpushedCommitCountFailed
 	| WorktreeHasUnpushedCommits
+	| RemovalNotConfirmed
 	| WorktreeRemovalFailed;

@@ -68,7 +68,9 @@ Before the shell, it gives the worktree the `target` of another checkout of the 
 
 Cargo decides by the times of the files what to compile again. Each file that is the same in both checkouts gets the time that it has in the source, and every other one the time of now. So the crates that differ, and those that hold the path of their folder, are compiled again, and nothing else. Skills from outside are copied from the main checkout, so that the shell does not fetch them and change `skills-lock.json`.
 
-`worktree_remove`, or `/worktree remove <path>`, removes a worktree only when nothing would be lost. It refuses when the worktree has uncommitted or untracked files, ignored files other than devenv caches, generated files, installed packages and build directories, or commits missing from its upstream (from `main` when there is no upstream) that did not go into a merged pull request. It runs `devenv revoke` first and keeps the branch. The tool asks you to confirm when Pi runs interactively, unless the pull request of the worktree's branch is merged: a finished task's worktree goes without asking.
+`worktree_remove`, or `/worktree remove <path>`, removes a worktree only when nothing would be lost. It refuses when the worktree has uncommitted or untracked files, ignored files other than devenv caches, generated files, installed packages and build directories, or commits that are neither merged nor pushed. It runs `devenv revoke` first and keeps the branch.
+
+The tool asks nobody when every commit of the worktree is merged, whether or not its branch has a pull request (D-0073). A commit is merged when `origin/main` has its patch or when it went into a merged pull request, so a worktree without commits of its own goes too. When some commits are only pushed, the work on them goes on, and the tool asks you to confirm if Pi runs interactively.
 
 Both expect the repository to sit directly inside the Jade workspace, which has a `devenv.nix` at its root.
 

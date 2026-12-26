@@ -16,6 +16,7 @@ export function describeError(error: CreateWorktreeError | RemoveWorktreeError):
 		WorktreeHasLocalFiles: (failure) => `${failure.message}\n\n${failure.entries.join("\n")}`,
 		UnpushedCommitCountFailed: (failure) => withOutput(failure.message, failure.output),
 		WorktreeHasUnpushedCommits: (failure) => failure.message,
+		RemovalNotConfirmed: (failure) => failure.message,
 		WorktreeRemovalFailed: (failure) => withOutput(failure.message, failure.output),
 	});
 }

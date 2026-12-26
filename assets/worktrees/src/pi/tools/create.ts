@@ -21,7 +21,7 @@ export function registerCreateTool(pi: ExtensionAPI): void {
 		label: "Create worktree",
 		description: [
 			"Create a worktree for a task in the Jade workspace, at Worktrees/<repository>/<name>, on a new branch <name> from the repository's HEAD.",
-			"It runs git twig new, then devenv allow and devenv shell once, so the worktree gets its generated files and skills.",
+			"It runs git twig new, copies on write the builds of another checkout that has the same crates and tools, and runs devenv allow and devenv shell once, so the worktree gets its generated files and skills.",
 			"Returns the path of the worktree.",
 		].join(" "),
 		promptSnippet: "Create a worktree for a task in the Jade workspace",

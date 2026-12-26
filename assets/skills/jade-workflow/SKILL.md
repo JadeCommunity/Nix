@@ -10,7 +10,7 @@ description: How a task of a Jade repository goes from its worktree to a pull re
 - Each task runs in its own agent session and its own worktree, at `Worktrees/<repository>/<branch>` in the Jade workspace.
 - Create a worktree with the `worktree_create` tool or `/worktree create <name>`, never with `git worktree add` or by hand. It runs `git twig new -b <name> <path> HEAD`, copies the builds of another checkout and prepares the worktree's devenv shell.
 - Remove a worktree with the `worktree_remove` tool or `/worktree remove <path>`, never by hand. It removes a worktree only when nothing would be lost.
-- Remove a worktree as soon as its work is finished: its pull request merged, or its commits on `main`. The agent that merges removes it, without asking. When the tool refuses, read what would be lost before you do anything else.
+- Remove a worktree as soon as its work is finished: its pull request merged, or its commits on `main`. The agent that merges removes it. The tool asks nobody when every commit is merged, also for a worktree without a pull request or without commits, and asks the person when commits are only pushed (D-0073). When it refuses, read what would be lost before you do anything else.
 - git twig copies only committed files. Commit `devenv.nix` and `devenv.lock` before creating worktrees that depend on them.
 
 ## Checks

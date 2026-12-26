@@ -9,6 +9,11 @@ import { Panic } from "better-result";
 import { removeWorktree, unexpectedEntries } from "../../src/worktree/index.ts";
 import { failure, fakeRunner, success, temporaryWorkspace } from "../support.ts";
 
+/** Fails a test that asks the person, where nothing has to be asked. */
+async function nobodyAsks(): Promise<boolean> {
+	throw new Error("The person was asked");
+}
+
 function setup() {
 	const { workspacePath, repositoryPath } = temporaryWorkspace();
 	const worktreePath = join(workspacePath, "Worktrees", "Desktop", "task");
@@ -18,6 +23,7 @@ function setup() {
 	const lines = {
 		findRepository: `git -C ${worktreePath} rev-parse --path-format=absolute --git-common-dir`,
 		status: `git -C ${worktreePath} status --porcelain --ignored=matching`,
+		onMain: `git -C ${worktreePath} rev-list --count --right-only --cherry-pick origin/main...HEAD`,
 		upstream: `git -C ${worktreePath} rev-parse --abbrev-ref --symbolic-full-name @{u}`,
 		countFromUpstream: `git -C ${worktreePath} rev-list --count origin/task..HEAD`,
 		countFromBase: `git -C ${worktreePath} rev-list --count --right-only --cherry-pick main...HEAD`,
@@ -35,10 +41,21 @@ function cleanWorktree(lines: ReturnType<typeof setup>["lines"], repositoryPath:
 	return {
 		[lines.findRepository]: success(`${repositoryPath}/.git\n`),
 		[lines.status]: success("!! .devenv/\n!! .pi/\n!! .agents/\n"),
-		[lines.upstream]: success("origin/task\n"),
-		[lines.countFromUpstream]: success("0\n"),
+		[lines.onMain]: success("0\n"),
 		[lines.revoke]: success(),
 		[lines.remove]: success(),
+	};
+}
+
+/** A clean worktree with two commits that main lacks and that no merged pull request has. The branch on GitHub has them. */
+function pushedWorktree(lines: ReturnType<typeof setup>["lines"], repositoryPath: string): Record<string, CommandOutput> {
+	return {
+		...cleanWorktree(lines, repositoryPath),
+		[lines.onMain]: success("2\n"),
+		[lines.branch]: success("task\n"),
+		[lines.merged]: success(""),
+		[lines.upstream]: success("origin/task\n"),
+		[lines.countFromUpstream]: success("0\n"),
 	};
 }
 
@@ -78,18 +95,17 @@ describe("unexpectedEntries", () => {
 });
 
 describe("removeWorktree", () => {
-	test("removes a clean worktree whose commits are pushed", async () => {
+	test("removes a clean worktree whose commits are on main, without asking", async () => {
 		const { repositoryPath, worktreePath, lines } = setup();
 		const { runner, calls } = fakeRunner(cleanWorktree(lines, repositoryPath));
 
-		const result = await removeWorktree(runner, worktreePath);
+		const result = await removeWorktree(runner, worktreePath, nobodyAsks);
 
 		expect(result.isOk() && result.value).toBe("removed");
 		expect(calls.map((call) => call.line)).toEqual([
 			lines.findRepository,
 			lines.status,
-			lines.upstream,
-			lines.countFromUpstream,
+			lines.onMain,
 			lines.revoke,
 			lines.remove,
 		]);
@@ -97,24 +113,37 @@ describe("removeWorktree", () => {
 		expect(calls.at(-1)?.directory).toBe(repositoryPath);
 	});
 
-	test("compares with main when the branch has no upstream", async () => {
+	test("asks before it removes a worktree whose commits are pushed and not merged", async () => {
 		const { repositoryPath, worktreePath, lines } = setup();
-		const { runner, calls } = fakeRunner({
-			...cleanWorktree(lines, repositoryPath),
+		const { runner, calls } = fakeRunner(pushedWorktree(lines, repositoryPath));
+
+		const kept = await removeWorktree(runner, worktreePath, async () => false);
+
+		expect(kept.isErr() && kept.error._tag).toBe("RemovalNotConfirmed");
+		expect(calls.map((call) => call.line)).not.toContain(lines.revoke);
+
+		const removed = await removeWorktree(runner, worktreePath, async () => true);
+
+		expect(removed.isOk() && removed.value).toBe("removed");
+	});
+
+	test("asks when the branch has no upstream and only the main of this machine has its commits", async () => {
+		const { repositoryPath, worktreePath, lines } = setup();
+		const { runner } = fakeRunner({
+			...pushedWorktree(lines, repositoryPath),
 			[lines.upstream]: failure(128, "fatal: no upstream configured"),
 			[lines.countFromBase]: success("0\n"),
 		});
 
-		const result = await removeWorktree(runner, worktreePath);
+		const result = await removeWorktree(runner, worktreePath, async () => false);
 
-		expect(result.isOk() && result.value).toBe("removed");
-		expect(calls.map((call) => call.line)).toContain(lines.countFromBase);
+		expect(result.isErr() && result.error._tag).toBe("RemovalNotConfirmed");
 	});
 
 	test("does nothing when the worktree does not exist", async () => {
 		const { runner, calls } = fakeRunner({});
 
-		const result = await removeWorktree(runner, "/nonexistent/jade/worktree");
+		const result = await removeWorktree(runner, "/nonexistent/jade/worktree", nobodyAsks);
 
 		expect(result.isOk() && result.value).toBe("alreadyAbsent");
 		expect(calls).toHaveLength(0);
@@ -124,7 +153,7 @@ describe("removeWorktree", () => {
 		const { repositoryPath, worktreePath, lines } = setup();
 		const { runner } = fakeRunner({ ...cleanWorktree(lines, repositoryPath), [lines.revoke]: new Error("spawn devenv ENOENT") });
 
-		const result = await removeWorktree(runner, worktreePath);
+		const result = await removeWorktree(runner, worktreePath, nobodyAsks);
 
 		expect(result.isOk() && result.value).toBe("removedWithoutRevoke");
 	});
@@ -136,7 +165,7 @@ describe("removeWorktree", () => {
 			[lines.status]: success("!! .devenv/\n?? notes.md\n"),
 		});
 
-		const result = await removeWorktree(runner, worktreePath);
+		const result = await removeWorktree(runner, worktreePath, nobodyAsks);
 
 		expect(result.isErr() && result.error).toMatchObject({ _tag: "WorktreeHasLocalFiles", entries: ["?? notes.md"] });
 		expect(calls.map((call) => call.line)).not.toContain(lines.remove);
@@ -146,33 +175,30 @@ describe("removeWorktree", () => {
 		const { repositoryPath, worktreePath, lines } = setup();
 		const { runner } = fakeRunner({ ...cleanWorktree(lines, repositoryPath), [lines.status]: failure(128, "fatal") });
 
-		const result = await removeWorktree(runner, worktreePath);
+		const result = await removeWorktree(runner, worktreePath, nobodyAsks);
 
 		expect(result.isErr() && result.error._tag).toBe("WorktreeStatusFailed");
 	});
 
 	test("keeps a worktree with commits that are not pushed", async () => {
 		const { repositoryPath, worktreePath, lines } = setup();
-		const { runner, calls } = fakeRunner({ ...cleanWorktree(lines, repositoryPath), [lines.countFromUpstream]: success("2\n") });
+		const { runner, calls } = fakeRunner({ ...pushedWorktree(lines, repositoryPath), [lines.countFromUpstream]: success("2\n") });
 
-		const result = await removeWorktree(runner, worktreePath);
+		const result = await removeWorktree(runner, worktreePath, nobodyAsks);
 
 		expect(result.isErr() && result.error).toMatchObject({ _tag: "WorktreeHasUnpushedCommits", count: 2 });
 		expect(calls.map((call) => call.line)).not.toContain(lines.revoke);
 	});
 
-	test("removes a worktree whose commits are not pushed and went into a merged pull request", async () => {
+	test("removes a worktree whose commits went into a merged pull request, without asking", async () => {
 		const { repositoryPath, worktreePath, lines } = setup();
 		const { runner } = fakeRunner({
-			...cleanWorktree(lines, repositoryPath),
-			[lines.upstream]: failure(128, "fatal: no upstream configured"),
-			[lines.countFromBase]: success("2\n"),
-			[lines.branch]: success("task\n"),
+			...pushedWorktree(lines, repositoryPath),
 			[lines.merged]: success("0a1b\n"),
 			[lines.isPart]: success(),
 		});
 
-		const result = await removeWorktree(runner, worktreePath);
+		const result = await removeWorktree(runner, worktreePath, nobodyAsks);
 
 		expect(result.isOk() && result.value).toBe("removed");
 	});
@@ -180,11 +206,11 @@ describe("removeWorktree", () => {
 	test("keeps a worktree when the commits cannot be counted", async () => {
 		const { repositoryPath, worktreePath, lines } = setup();
 		const { runner } = fakeRunner({
-			...cleanWorktree(lines, repositoryPath),
+			...pushedWorktree(lines, repositoryPath),
 			[lines.countFromUpstream]: failure(128, "fatal: bad revision"),
 		});
 
-		const result = await removeWorktree(runner, worktreePath);
+		const result = await removeWorktree(runner, worktreePath, nobodyAsks);
 
 		expect(result.isErr() && result.error._tag).toBe("UnpushedCommitCountFailed");
 	});
@@ -193,15 +219,15 @@ describe("removeWorktree", () => {
 		const { repositoryPath, worktreePath, lines } = setup();
 		const { runner } = fakeRunner({ ...cleanWorktree(lines, repositoryPath), [lines.remove]: failure(1, "locked") });
 
-		const result = await removeWorktree(runner, worktreePath);
+		const result = await removeWorktree(runner, worktreePath, nobodyAsks);
 
 		expect(result.isErr() && result.error).toMatchObject({ _tag: "WorktreeRemovalFailed", output: "locked" });
 	});
 
 	test("panics when git rev-list does not print a number", async () => {
 		const { repositoryPath, worktreePath, lines } = setup();
-		const { runner } = fakeRunner({ ...cleanWorktree(lines, repositoryPath), [lines.countFromUpstream]: success("many\n") });
+		const { runner } = fakeRunner({ ...pushedWorktree(lines, repositoryPath), [lines.countFromUpstream]: success("many\n") });
 
-		await expect(removeWorktree(runner, worktreePath)).rejects.toBeInstanceOf(Panic);
+		await expect(removeWorktree(runner, worktreePath, nobodyAsks)).rejects.toBeInstanceOf(Panic);
 	});
 });

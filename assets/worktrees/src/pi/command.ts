@@ -40,7 +40,7 @@ export function registerWorktreeCommand(pi: ExtensionAPI): void {
 				const path = resolve(context.cwd, first);
 
 				context.ui.setStatus("worktrees", `Removing worktree ${path}`);
-				const result = await removeWorktree(piRunner(pi), path);
+				const result = await removeWorktree(piRunner(pi), path, async () => true);
 
 				context.ui.setStatus("worktrees", undefined);
 				result.match({

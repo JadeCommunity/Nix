@@ -7,13 +7,14 @@ import { panic, Result } from "better-result";
 
 import { runCommand, runStep } from "../utilities/process/index.ts";
 import {
+	RemovalNotConfirmed,
 	UnpushedCommitCountFailed,
 	WorktreeHasLocalFiles,
 	WorktreeHasUnpushedCommits,
 	WorktreeRemovalFailed,
 	WorktreeStatusFailed,
 } from "./error.ts";
-import { isWhollyMerged } from "./merged.ts";
+import { isMerged } from "./merged.ts";
 import { findRepository } from "./repository.ts";
 
 export type RemovalOutcome = "removed" | "removedWithoutRevoke" | "alreadyAbsent";
@@ -104,14 +105,17 @@ function countUnpushedCommits(
 }
 
 /**
- * Removes a git twig worktree only when nothing would be lost: no uncommitted or untracked files, no ignored files
- * other than devenv caches, generated files, installed packages and build directories, and no commits missing from its upstream (from `main` when it has
- * no upstream, where a commit whose patch is on `main` counts as merged), unless they all went into a merged pull request. It revokes the
- * worktree's devenv permission first and keeps the branch.
+ * Removes a git twig worktree only when nothing would be lost, and keeps its branch. It refuses while there are
+ * uncommitted or untracked files, ignored files other than devenv caches, generated files, installed packages and build
+ * directories, or commits that are neither merged nor pushed.
+ *
+ * When every commit is merged, the worktree goes without a question (D-0073). When some are only pushed, its work goes
+ * on, and `confirm` asks the person. It revokes the worktree's devenv permission first.
  */
 export function removeWorktree(
 	runner: CommandRunner,
 	worktreePath: string,
+	confirm: () => Promise<boolean>,
 ): Promise<Result<RemovalOutcome, RemoveWorktreeError>> {
 	if (!existsSync(worktreePath))
 		return Promise.resolve(Result.ok("alreadyAbsent"));
@@ -133,10 +137,15 @@ export function removeWorktree(
 		if (entries.length > 0)
 			return Result.err(new WorktreeHasLocalFiles({ worktreePath, entries }));
 
-		const count = yield* Result.await(countUnpushedCommits(runner, worktreePath));
+		if (!(await isMerged(runner, worktreePath))) {
+			const count = yield* Result.await(countUnpushedCommits(runner, worktreePath));
 
-		if (count > 0 && !(await isWhollyMerged(runner, worktreePath)))
-			return Result.err(new WorktreeHasUnpushedCommits({ worktreePath, count }));
+			if (count > 0)
+				return Result.err(new WorktreeHasUnpushedCommits({ worktreePath, count }));
+
+			if (!(await confirm()))
+				return Result.err(new RemovalNotConfirmed({ worktreePath }));
+		}
 
 		// A failed revoke leaves a stale permission entry behind, which does not justify keeping the worktree.
 		const revoke = await runCommand(runner, "devenv", ["revoke"], worktreePath);

@@ -10,6 +10,8 @@ description: devenv, tasks, Nix profiles, generated files and skills in the Jade
 - Run project tools through devenv: `devenv shell -- <command>`, or `devenv tasks run <task>` for reusable commands.
 - Reusable commands are devenv tasks (D-0008). Do not add another task runner or package manager.
 - A task's script is written inside `devenv.nix`, not in a separate file. A task takes arguments with `--input name=value`, which arrive as JSON in `$DEVENV_TASK_INPUT`.
+- `nsh` and `cargo gc` get the environment of their checkout by themselves, so `devenv shell -- nsh check` and the `nsh` of `.devenv/profile/bin` build the same. Plain `cargo` does not, so build and lint through `cargo gc`.
+- Builds and tests wait for one of four places of the Mac and run behind the programs of the person. A command that waits says which ones have the places. `JADE_QUEUE=off` runs one at once, for a person who asks for it.
 - Run a task from the folder of the repository it belongs to, or from one of its worktrees. The `devenv.nix` of the Jade workspace imports the `devenv.nix` of each repository, so `devenv tasks list` there lists every task, but the workspace cannot run a task that needs a repository's toolchain (D-0075).
 
 ## Profiles and generated files

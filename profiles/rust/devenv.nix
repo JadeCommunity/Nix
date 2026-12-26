@@ -1,7 +1,18 @@
 { config, pkgs, inputs, ... }:
 let
   rustBin = inputs.rust-overlay.lib.mkRustBin { } pkgs;
-  cargoGarbageCollector = pkgs.callPackage ../../packages/cargo-gc { };
+  withEnvironment = pkgs.lib.getExe (pkgs.callPackage ../../packages/with-environment { });
+  withPlace = pkgs.lib.getExe (pkgs.callPackage ../../packages/with-place { });
+  # Every build goes through cargo gc, so it is where one gets the environment of its checkout and waits for a place.
+  # `cargo gc run` can start a program that stays open, so it takes no place.
+  cargoGarbageCollector = pkgs.writeShellScriptBin "cargo-gc" ''
+    waits=
+    case "''${2:-}" in
+      build | check | clippy | doc | nextest | test) waits=${withPlace} ;;
+    esac
+
+    exec ${withEnvironment} $waits ${pkgs.lib.getExe (pkgs.callPackage ../../packages/cargo-gc { })} "$@"
+  '';
   # prek runs the entry without a shell, so the script sets PATH itself.
   clippyThroughCargoGarbageCollector = pkgs.writeShellScript "clippy-through-cargo-gc" ''
     export PATH="${cargoGarbageCollector}/bin:$PATH"

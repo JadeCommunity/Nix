@@ -41,6 +41,8 @@ const generatedEntries = new Set([
 	".agents/skills/",
 	"target/",
 	"application/theme.json",
+	"packages/icons/src/catalogue.json",
+	"packages/icons/src/generated-names.ts",
 ]);
 
 // What Bun installs, the packages of a workspace build and nsh writes, at the root or in a package below it.

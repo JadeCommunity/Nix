@@ -75,7 +75,7 @@ describe("unexpectedEntries", () => {
 	});
 
 	test("lets go what Bun, a package build and nsh make again, at any depth", () => {
-		const status = ["!! node_modules/", "!! packages/icons/dist/", "!! application/src/.nsh/", "!! packages/icons/src/generated.ts", "!! application/theme.json"].join("\n");
+		const status = ["!! node_modules/", "!! packages/icons/dist/", "!! application/src/.nsh/", "!! packages/icons/src/generated.ts", "!! packages/icons/src/generated-names.ts", "!! packages/icons/src/catalogue.json", "!! application/theme.json"].join("\n");
 
 		expect(unexpectedEntries(status)).toEqual([]);
 	});

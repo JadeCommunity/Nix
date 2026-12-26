@@ -62,7 +62,11 @@ The extension gives the agent the `worktree_create` and `worktree_remove` tools,
 
 `worktree_create`, or `/worktree create <name> [repository]`, creates a worktree with `git twig` at `Worktrees/<repository>/<name>` in the Jade workspace, on a new branch from the repository's HEAD. It then runs `devenv allow` and enters the shell once, so the worktree gets its generated files and skills.
 
-`worktree_remove`, or `/worktree remove <path>`, removes a worktree only when nothing would be lost. It refuses when the worktree has uncommitted or untracked files, ignored files other than devenv caches, generated files, installed packages and build directories, or commits missing from its upstream (from `main` when there is no upstream). It runs `devenv revoke` first and keeps the branch. The tool asks you to confirm when Pi runs interactively, unless the pull request of the worktree's branch is merged: a finished task's worktree goes without asking.
+Before the shell, it gives the worktree the `target` of another checkout of the repository, copied on write, which takes under a second and no space. The source is the main checkout or a worktree with the same `devenv.lock` and the same `Cargo.lock`, that built something since that `Cargo.lock` came and where no build runs now. Among those it takes the one with the most builds. Without one, the worktree starts with no builds. Nothing has to keep a source fresh, because the last worktree that ran its checks is one.
+
+Cargo decides by the times of the files what to compile again. Each file that is the same in both checkouts gets the time that it has in the source, and every other one the time of now. So the crates that differ, and those that hold the path of their folder, are compiled again, and nothing else. Skills from outside are copied from the main checkout, so that the shell does not fetch them and change `skills-lock.json`.
+
+`worktree_remove`, or `/worktree remove <path>`, removes a worktree only when nothing would be lost. It refuses when the worktree has uncommitted or untracked files, ignored files other than devenv caches, generated files, installed packages and build directories, or commits missing from its upstream (from `main` when there is no upstream) that did not go into a merged pull request. It runs `devenv revoke` first and keeps the branch. The tool asks you to confirm when Pi runs interactively, unless the pull request of the worktree's branch is merged: a finished task's worktree goes without asking.
 
 Both expect the repository to sit directly inside the Jade workspace, which has a `devenv.nix` at its root.
 
@@ -80,7 +84,7 @@ Pi looks for `.agents/skills/` from the working directory up to the root of the 
 Each extension is a TypeScript folder in `assets/` with its own `package.json`, `bun.lock` and `tsconfig.json`. The code is in `src/` and the tests in `test/`. Expected failures are better-result `TaggedError` values. In `assets/worktrees/src`:
 
 - `index.ts` is the entry point that `pi.extensions` in `package.json` names.
-- `worktree/` creates and removes worktrees, and `worktree/error.ts` defines their errors.
+- `worktree/` creates and removes worktrees, and `worktree/error.ts` defines their errors. `worktree/warm.ts` copies the builds and the skills, and starts `worktree/clone-builds.ts` with Bun, because Node cannot copy a folder on write.
 - `pi/` registers the tools and the `/worktree` command and turns errors into messages.
 - `utilities/process/` runs commands and reports commands that cannot start.
 

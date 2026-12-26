@@ -8,6 +8,8 @@ function commandLines(repositoryPath: string, worktreePath: string) {
 	return {
 		findRepository: `git -C ${repositoryPath} rev-parse --path-format=absolute --git-common-dir`,
 		checkout: `git -C ${repositoryPath} twig new -b task ${worktreePath} HEAD`,
+		checkouts: `git -C ${repositoryPath} worktree list --porcelain`,
+		files: `git -C ${worktreePath} ls-files -z`,
 		allow: "devenv allow",
 		shell: "devenv shell -- true",
 	};
@@ -26,6 +28,8 @@ describe("createWorktree", () => {
 		const { runner, calls } = fakeRunner({
 			[lines.findRepository]: success(`${repositoryPath}/.git\n`),
 			[lines.checkout]: success(),
+			[lines.checkouts]: success(`worktree ${repositoryPath}\nHEAD 0a1b\nbranch refs/heads/main\n`),
+			[lines.files]: success("Cargo.toml\0"),
 			[lines.allow]: success(),
 			[lines.shell]: success(),
 		});
@@ -36,6 +40,8 @@ describe("createWorktree", () => {
 		expect(calls).toEqual([
 			{ line: lines.findRepository, directory: repositoryPath },
 			{ line: lines.checkout, directory: repositoryPath },
+			{ line: lines.checkouts, directory: repositoryPath },
+			{ line: lines.files, directory: worktreePath },
 			{ line: lines.allow, directory: worktreePath },
 			{ line: lines.shell, directory: worktreePath },
 		]);
@@ -87,7 +93,7 @@ describe("createWorktree", () => {
 		const result = await createWorktree(runner, repositoryPath, "task");
 
 		expect(result.isErr() && result.error).toMatchObject({ _tag: "DevenvAllowFailed", worktreePath, exitCode: 1 });
-		expect(calls).toHaveLength(3);
+		expect(calls.map((call) => call.line)).not.toContain(lines.shell);
 	});
 
 	test("reports a failed devenv shell", async () => {
